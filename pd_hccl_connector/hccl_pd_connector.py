@@ -34,13 +34,11 @@ if TYPE_CHECKING:
 logger = init_logger(__name__)
 logger.setLevel("INFO")  # 非 vllm 模块默认被 root(WARNING) 过滤
 
-
 @dataclass
 class ReqMeta:
     request_id: str
     block_ids: list[int]
     num_tokens: int
-
 
 @dataclass
 class HcclPDConnectorMetadata(KVConnectorMetadata):
@@ -50,7 +48,6 @@ class HcclPDConnectorMetadata(KVConnectorMetadata):
         self.requests.append(
             ReqMeta(request_id=request_id, block_ids=block_ids,
                     num_tokens=num_tokens))
-
 
 class HcclPDConnector(KVConnectorBase_V1):
 
@@ -82,7 +79,6 @@ class HcclPDConnector(KVConnectorBase_V1):
         if self.is_producer:
             return
         assert self.engine is not None
-        print("[PD-PRINT] consumer start_load_kv ENTER", flush=True)
         logger.info("[PD-DEBUG] consumer start_load_kv called")
 
         attn_metadata = forward_context.attn_metadata
@@ -159,8 +155,6 @@ class HcclPDConnector(KVConnectorBase_V1):
         if not self.is_producer:
             return
         assert self.engine is not None
-        print("[PD-PRINT] producer save_kv_layer ENTER layer=" + layer_name,
-              flush=True)
         logger.info("[PD-DEBUG] producer save_kv_layer called layer=%s",
                     layer_name)
 
@@ -177,8 +171,6 @@ class HcclPDConnector(KVConnectorBase_V1):
 
         connector_metadata = self._get_connector_metadata()
         assert isinstance(connector_metadata, HcclPDConnectorMetadata)
-        print("[PD-PRINT] producer save_kv_layer reqs=" +
-              str(len(connector_metadata.requests)), flush=True)
         for request in connector_metadata.requests:
             kv_cache = extract_kv_from_layer(kv_layer, request.block_ids)
             if kv_cache is None:
@@ -215,7 +207,6 @@ class HcclPDConnector(KVConnectorBase_V1):
     ) -> tuple[int, bool]:
         if self.is_producer:
             return 0, False
-        print("[PD-PRINT] consumer get_num_new_matched_tokens", flush=True)
         num_external_tokens = (len(request.prompt_token_ids) - 1 -
                                num_computed_tokens)
         if num_external_tokens < 0:
@@ -236,11 +227,6 @@ class HcclPDConnector(KVConnectorBase_V1):
         self, scheduler_output: SchedulerOutput,
     ) -> KVConnectorMetadata:
         meta = HcclPDConnectorMetadata()
-        print("[PD-PRINT] build_connector_meta is_producer=" +
-              str(self.is_producer) + " n_new=" +
-              str(len(scheduler_output.scheduled_new_reqs)) + " n_cached=" +
-              str(len(scheduler_output.scheduled_cached_reqs.req_ids)),
-              flush=True)
 
         for new_req in scheduler_output.scheduled_new_reqs:
             if self.is_producer:

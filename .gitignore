@@ -17,3 +17,6 @@ connector.log
 /tmp/
 *.tmp
 .DS_Store
+
+# CANN/Ascend 运行时产物
+kernel_meta/
