@@ -1,0 +1,22 @@
+# =============================================================================
+# LMCache-Ascend Prefiller 配置（1P1D / TP=1）
+# 由 env var LMCACHE_CONFIG_FILE 指定
+# =============================================================================
+local_cpu: False            # 启用本地 CPU RAM 缓存
+
+enable_pd: True
+transfer_channel: "hccl"   # 本机 CANN 8.2.RC1，仅构建了 hccl channel
+pd_role: "sender"
+pd_pull_mode: False
+pd_delay_pull: False
+pd_pull_done_port: [7600]            # 每 TP 实例一个（TP=1 只要一个）
+pd_use_cpu_offload: False
+pd_cpu_buffer_size: 21474836480      # 20GB CPU 缓冲
+pd_peer_host: "localhost"            # 对端(decoder)主机
+pd_proxy_host: "localhost"           # 代理主机
+pd_proxy_port: 7500                  # 与代理/解码协调端口
+pd_buffer_size: 2415919104           # 2.25GB 传输缓冲
+pd_buffer_device: "cpu"              # 无 NPU RoCE，IPC 传输用 CPU 缓冲
+
+# 小 prompt 也传输未满 chunk（LMCache 0.3.12 行为）
+save_unfull_chunk: True
