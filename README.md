@@ -6,7 +6,7 @@
 
 | 方案 | 状态 | 说明 |
 |---|---|---|
-| **自定义 HCCL connector（方案 A）** | ✅ **跑通** | 标准 HCCL（HCCS 双卡）传输 KV，1P1D 验证通过，见 `docs/01_LMCache_PD_Disaggregation.md` |
+| **自定义 HCCL connector（方案 A）** | ✅ **跑通** | 标准 HCCL（HCCS 双卡）传输 KV，1P1D 验证通过，见 `docs/01_LMCache_PD_Disaggregation.md`；完整复现指南见 `docs/03_完整复现指南.md` |
 | LMCache-Ascend 官方 hccl 通道 | ❌ 环境限制 | 依赖设备 RoCE，本容器驱动无 RDMA 组件 |
 | Mooncake 官方方案（方案 B） | ❌ 环境限制 | 依赖驱动 ADXL / llm_datadist 库，已定位根因并尽力补齐，见 `docs/02_Mooncake_PD_Disaggregation.md` |
 
@@ -28,8 +28,9 @@ pd-disaggregation/
 ├── configs/lmcache/               # LMCache yaml 配置（hccl channel）
 ├── third_party_libs/              # 从 9.1.0 提取的 CANN 依赖库（mooncake 导入用）
 └── docs/
-    ├── 01_LMCache_PD_Disaggregation.md
-    └── 02_Mooncake_PD_Disaggregation.md
+    ├── 01_LMCache_PD_Disaggregation.md   # 方案A：自定义 connector 实现与验证
+    ├── 02_Mooncake_PD_Disaggregation.md  # Mooncake 调研 + RDMA 缺失根因
+    └── 03_完整复现指南.md                # 从零完整复现（含全部代码与原理）
 ```
 
 ## 快速开始（方案 A）
