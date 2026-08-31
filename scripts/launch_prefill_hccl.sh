@@ -1,0 +1,30 @@
+#!/bin/bash
+# =============================================================================
+# 启动自定义 HCCL PD 分离 - Prefill (NPU 0, port 7100, kv_producer, rank0)
+# 依赖: pd_hccl_connector (自定义 HCCL P2P connector)
+# =============================================================================
+set -x
+source /workspace/pd-disaggregation/env.sh
+export PYTHONPATH=/workspace/pd-disaggregation:$PYTHONPATH
+
+export MODEL=/model/Qwen2.5-7B-Instruct
+
+export ASCEND_RT_VISIBLE_DEVICES=0
+export VLLM_ENABLE_V1_MULTIPROCESSING=1
+export VLLM_WORKER_MULTIPROC_METHOD=spawn
+
+# producer: bind kv_port 14579; peer_* 仅供记录
+python -m vllm.entrypoints.openai.api_server \
+  --host 0.0.0.0 \
+  --port 7100 \
+  --model "$MODEL" \
+  --enforce-eager \
+  --no-enable-prefix-caching \
+  --tensor-parallel-size 1 \
+  --trust-remote-code \
+  --disable-log-requests \
+  --block-size 128 \
+  --max-model-len 32768 \
+  --gpu-memory-utilization 0.9 \
+  --kv-transfer-config '{"kv_connector":"HcclPDConnector","kv_role":"kv_producer","kv_ip":"0.0.0.0","kv_port":"14579","kv_connector_module_path":"pd_hccl_connector.hccl_pd_connector","kv_connector_extra_config":{"peer_host":"127.0.0.1","peer_port":"14580"}}' \
+  > /workspace/pd-disaggregation/logs/prefill.log 2>&1
