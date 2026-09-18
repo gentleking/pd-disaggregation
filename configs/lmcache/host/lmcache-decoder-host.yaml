@@ -1,0 +1,8 @@
+# LMCache host staging decoder 配置（remote store over TCP / CPU DRAM）
+# 用于 vLLM 0.19.1 + lmcache 0.4.3，配合 LMCacheAscendConnector / kv_consumer
+# 注意: 必须与 prefiller 一样 save_unfull_chunk=true, 否则 lookup 会忽略不满 256 的 chunk
+local_cpu: False
+remote_url: "lm://127.0.0.1:6800"
+remote_serde: "naive"
+save_unfull_chunk: true
+save_decode_cache: false

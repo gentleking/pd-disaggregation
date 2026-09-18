@@ -1,0 +1,16 @@
+# =============================================================================
+# LMCache-Ascend Decoder 配置（1P1D / TP=1）
+# 由 env var LMCACHE_CONFIG_FILE 指定
+# =============================================================================
+local_cpu: False            # 启用本地 CPU RAM 缓存
+
+enable_pd: True
+transfer_channel: "hccl"   # 本机 CANN 8.2.RC1，仅构建了 hccl channel
+pd_role: "receiver"
+pd_peer_host: "localhost"            # 对端(prefill)主机
+pd_pull_mode: False
+pd_delay_pull: False                 # 允许延迟拉取
+pd_peer_init_port: [7300]            # 每 TP 实例一个（TP=1 只要一个）
+pd_peer_alloc_port: [7400]           # 每 TP 实例一个（TP=1 只要一个）
+pd_buffer_size: 134217728            # 128MB 接收缓冲
+pd_buffer_device: "cpu"              # 无 NPU RoCE，IPC 传输用 CPU 缓冲

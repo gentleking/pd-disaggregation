@@ -1,0 +1,10 @@
+--- a/csrc/hixl/CMakeLists.txt
++++ b/csrc/hixl/CMakeLists.txt
+@@ -17,6 +17,7 @@
+     ${ASCEND_CANN_PACKAGE_PATH}/${ARCH_SUBDIR}/include
+     ${ASCEND_CANN_PACKAGE_PATH}/${ARCH_SUBDIR}/pkg_inc
+     ${ASCEND_CANN_PACKAGE_PATH}/${ARCH_SUBDIR}/pkg_inc/runtime
++    ${ASCEND_CANN_PACKAGE_PATH}/${ARCH_SUBDIR}/pkg_inc/profiling
+     ${ASCEND_CANN_PACKAGE_PATH}/${ARCH_SUBDIR}/include/experiment/msprof
+ )
+ 

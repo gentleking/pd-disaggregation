@@ -1,0 +1,6 @@
+# LMCache host staging prefiller 配置（remote store over TCP / CPU DRAM）
+# 用于 vLLM 0.19.1 + lmcache 0.5.5，配合 LMCacheConnectorV1 / kv_producer
+local_cpu: False
+remote_url: "lm://127.0.0.1:6800"
+remote_serde: "naive"
+save_unfull_chunk: true
