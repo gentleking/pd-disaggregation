@@ -25,6 +25,8 @@ from vllm.model_executor.layers.attention.mla_attention import (
 from vllm.v1.core.sched.output import SchedulerOutput
 
 from pd_hccl_connector.hccl_pd_engine import HcclPDEngine
+from pd_hccl_connector.host_kv_cache import (
+    compute_block_hashes, get_shared_cache)
 
 if TYPE_CHECKING:
     from vllm.attention.backends.abstract import AttentionMetadata
@@ -40,15 +42,32 @@ class ReqMeta:
     request_id: str
     block_ids: list[int]
     num_tokens: int
+    # producer: 该请求完整 prompt 的 block 链式 hash，用于写入/读取 host cache
+    block_hashes: list[str] = field(default_factory=list)
+
+@dataclass
+class CacheLoadMeta:
+    request_id: str
+    block_ids: list[int]
+    block_hashes: list[str]
 
 @dataclass
 class HcclPDConnectorMetadata(KVConnectorMetadata):
     requests: list[ReqMeta] = field(default_factory=list)
+    # producer: 本次 forward 前需要从 host cache H2D 注入的 prefix
+    cache_loads: list[CacheLoadMeta] = field(default_factory=list)
 
-    def add_request(self, request_id, block_ids, num_tokens):
+    def add_request(self, request_id, block_ids, num_tokens,
+                    block_hashes=None):
         self.requests.append(
             ReqMeta(request_id=request_id, block_ids=block_ids,
-                    num_tokens=num_tokens))
+                    num_tokens=num_tokens,
+                    block_hashes=block_hashes or []))
+
+    def add_cache_load(self, request_id, block_ids, block_hashes):
+        self.cache_loads.append(
+            CacheLoadMeta(request_id=request_id, block_ids=block_ids,
+                          block_hashes=block_hashes))
 
 class HcclPDConnector(KVConnectorBase_V1):
 
@@ -62,6 +81,20 @@ class HcclPDConnector(KVConnectorBase_V1):
         self.is_producer = self.config.is_kv_producer
         self.chunked_prefill: dict[str, Any] = {}
 
+        # producer 侧 CPU DRAM 前缀缓存（Phase 1，仅减少 prefill 重算）
+        self._host_cache = None
+        self._producer_matched: dict[str, list[str]] = {}
+        self._producer_dest: dict[str, list[int]] = {}
+        if self.is_producer and bool(
+                self.config.get_from_extra_config("enable_host_cache", False)):
+            cache_bytes = int(self.config.get_from_extra_config(
+                "host_cache_bytes", 100 * (1024 ** 3)))
+            # scheduler/worker connector 在同一 EngineCore 进程，用同一 key 共享
+            cache_key = f"pd-host-cache-{self.config.kv_port}"
+            self._host_cache = get_shared_cache(cache_key, cache_bytes)
+            logger.info("[PD-HOSTCACHE] enabled bytes=%d key=%s",
+                        cache_bytes, cache_key)
+
         self._rank = get_world_group().rank \
             if role == KVConnectorRole.WORKER else 0
         self._local_rank = get_world_group().local_rank \
@@ -74,12 +107,21 @@ class HcclPDConnector(KVConnectorBase_V1):
             port_offset=self._rank,
         ) if role == KVConnectorRole.WORKER else None
 
+    def register_kv_caches(self, kv_caches) -> None:
+        # worker 侧拿到层名后告知 cache，用于判断一个 block 是否“所有层都齐”
+        if self._host_cache is not None:
+            self._host_cache.configure_layers(list(kv_caches.keys()))
+            logger.info("[PD-HOSTCACHE] configured %d layers",
+                        len(kv_caches))
+
     # ==============================
-    # Worker-side: load KV (consumer)
+    # Worker-side: load KV
     # ==============================
     def start_load_kv(self, forward_context: "ForwardContext",
                       **kwargs: Any) -> None:
         if self.is_producer:
+            if self._host_cache is not None:
+                self._load_prefix_from_host_cache(forward_context)
             return
         assert self.engine is not None
         logger.info("[PD-DEBUG] consumer start_load_kv called")
@@ -148,6 +190,38 @@ class HcclPDConnector(KVConnectorBase_V1):
                         "layers=%d", request.request_id, len(request.block_ids),
                         len(forward_context.no_compile_layers))
 
+    def _load_prefix_from_host_cache(self, forward_context) -> None:
+        """producer: 把命中的 prefix block 从 host cache H2D 注入 KV buffer。"""
+        if not self.has_connector_metadata():
+            return
+        metadata = self._get_connector_metadata()
+        if not isinstance(metadata, HcclPDConnectorMetadata):
+            return
+        if not metadata.cache_loads:
+            return
+        if forward_context.attn_metadata is None:
+            return
+
+        self._host_cache.configure_layers(
+            list(forward_context.no_compile_layers.keys()))
+
+        for load in metadata.cache_loads:
+            for layer_name in forward_context.no_compile_layers:
+                layer = forward_context.no_compile_layers[layer_name]
+                kv_cache = getattr(layer, "kv_cache", None)
+                if kv_cache is None or not isinstance(kv_cache, (list, tuple)):
+                    continue
+                for i in range(len(kv_cache)):
+                    dst = kv_cache[i]
+                    for block_hash, block_id in zip(load.block_hashes,
+                                                    load.block_ids):
+                        kv = self._host_cache.get_layer(block_hash, layer_name)
+                        if kv is None or i >= len(kv):
+                            continue
+                        dst[block_id] = kv[i].to(dst.device)
+            logger.info("[PD-HOSTCACHE] loaded prefix req=%s blocks=%d",
+                        load.request_id, len(load.block_ids))
+
     def wait_for_layer_load(self, layer_name: str) -> None:
         return
 
@@ -189,6 +263,19 @@ class HcclPDConnector(KVConnectorBase_V1):
             else:
                 self.engine.send_tensor(request.request_id, layer_name,
                                         kv_cache)
+
+            # 写入 host cache：完整 prompt block 的 KV（D2H）
+            if (self._host_cache is not None and request.block_hashes
+                    and isinstance(kv_cache, (list, tuple))
+                    and len(kv_cache) >= 2):
+                n = min(len(request.block_hashes), len(request.block_ids),
+                        kv_cache[0].shape[0])
+                for j in range(n):
+                    self._host_cache.put_layer(
+                        request.block_hashes[j], layer_name,
+                        kv_cache[0][j], kv_cache[1][j])
+                logger.info("[PD-HOSTCACHE] stored %s req=%s blocks=%d",
+                            layer_name, request.request_id, n)
             logger.info("[PD-TRANSFER] producer sent %s req=%s blocks=%d "
                         "layers=%d", layer_name, request.request_id,
                         len(request.block_ids),
@@ -211,7 +298,23 @@ class HcclPDConnector(KVConnectorBase_V1):
         self, request: "Request", num_computed_tokens: int
     ) -> tuple[int, bool]:
         if self.is_producer:
-            return 0, False
+            if self._host_cache is None:
+                return 0, False
+            prompt = request.prompt_token_ids or []
+            block_size = self._block_size
+            hashes = compute_block_hashes(prompt, block_size)
+            if not hashes:
+                return 0, False
+            n = self._host_cache.count_prefix_hits(hashes)
+            # 至少留 1 个 block 参与计算，避免 scheduler 的 num_new_tokens==0
+            max_blocks = (len(prompt) - 1) // block_size
+            n = min(n, max_blocks)
+            if n <= 0:
+                return 0, False
+            self._producer_matched[request.request_id] = hashes[:n]
+            logger.info("[PD-HOSTCACHE] hit req=%s blocks=%d tokens=%d",
+                        request.request_id, n, n * block_size)
+            return n * block_size, False
         num_external_tokens = (len(request.prompt_token_ids) - 1 -
                                num_computed_tokens)
         if num_external_tokens < 0:
@@ -224,7 +327,13 @@ class HcclPDConnector(KVConnectorBase_V1):
     def update_state_after_alloc(self, request: "Request",
                                  blocks: "KVCacheBlocks",
                                  num_external_tokens: int):
-        if not self.is_producer and num_external_tokens > 0:
+        if self.is_producer:
+            if (num_external_tokens > 0
+                    and request.request_id in self._producer_matched):
+                self._producer_dest[request.request_id] = list(
+                    blocks.get_block_ids()[0])
+            return
+        if num_external_tokens > 0:
             self._requests_need_load[request.request_id] = (
                 request, blocks.get_block_ids()[0])
 
@@ -235,17 +344,29 @@ class HcclPDConnector(KVConnectorBase_V1):
 
         for new_req in scheduler_output.scheduled_new_reqs:
             if self.is_producer:
+                rid = new_req.req_id
+                # 首个调度步：登记需要从 host cache 注入的 prefix
+                hit_hashes = self._producer_matched.pop(rid, None)
+                if hit_hashes is not None:
+                    dest = self._producer_dest.pop(rid, None)
+                    if dest:
+                        meta.add_cache_load(rid, dest[:len(hit_hashes)],
+                                            hit_hashes)
                 num_scheduled_tokens = (
                     scheduler_output.num_scheduled_tokens)[new_req.req_id]
                 num_tokens = (num_scheduled_tokens +
                               new_req.num_computed_tokens)
-                if num_tokens < len(new_req.prompt_token_ids or []):
+                prompt = new_req.prompt_token_ids or []
+                if num_tokens < len(prompt):
                     self.chunked_prefill[new_req.req_id] = (
                         new_req.block_ids[0], new_req.prompt_token_ids)
                     continue
+                bh = (compute_block_hashes(prompt, self._block_size)
+                      if self._host_cache is not None else [])
                 meta.add_request(request_id=new_req.req_id,
                                  block_ids=list(new_req.block_ids[0]),
-                                 num_tokens=len(new_req.prompt_token_ids or []))
+                                 num_tokens=len(prompt),
+                                 block_hashes=bh)
                 continue
             if new_req.req_id in self._requests_need_load:
                 meta.add_request(request_id=new_req.req_id,
@@ -273,8 +394,11 @@ class HcclPDConnector(KVConnectorBase_V1):
                     self.chunked_prefill[req_id] = (block_ids,
                                                     prompt_token_ids)
                     continue
+                bh = (compute_block_hashes(prompt_token_ids, self._block_size)
+                      if self._host_cache is not None else [])
                 meta.add_request(request_id=req_id, block_ids=block_ids,
-                                 num_tokens=len(prompt_token_ids))
+                                 num_tokens=len(prompt_token_ids),
+                                 block_hashes=bh)
                 self.chunked_prefill.pop(req_id, None)
                 continue
             if not resumed_from_preemption:
@@ -295,6 +419,8 @@ class HcclPDConnector(KVConnectorBase_V1):
                          block_ids: list[int],
                          ) -> tuple[bool, Optional[dict[str, Any]]]:
         self.chunked_prefill.pop(request.request_id, None)
+        self._producer_matched.pop(request.request_id, None)
+        self._producer_dest.pop(request.request_id, None)
         return False, None
 
     @staticmethod
