@@ -27,7 +27,7 @@ source /usr/local/Ascend/nnal/atb/set_env.sh 2>/dev/null
 
 # 4) 分布式/多进程环境变量（PD 分离使用）
 #    HCCL 已在本机验证通过（双卡 all_reduce OK）。
-export HCCL_CONNECT_TIMEOUT=120
+export HCCL_CONNECT_TIMEOUT=600
 export HCCL_EXEC_TIMEOUT=204
 
 # 5) 显示已加载版本，便于确认

@@ -32,6 +32,8 @@ bash scripts/launch_proxy_hccl.sh     # 简化 1P1D 代理 :9100
 ```
 - producer 先启动并 bind，consumer 后启动 connect。prefill worker 会阻塞在 `HcclCommInitRootInfo`
   等 decode 汇合（日志停在 connector 创建处属正常）；两侧都出现 `Application startup complete` 才算就绪。
+- **稳妥启动顺序**：先起 prefill，等 `logs/prefill.log` 出现 `[PD-HOSTCACHE] enabled`（模型已加载完）
+  再起 decode。两实例同时加载模型偶发 NPU segfault；`HCCL_CONNECT_TIMEOUT` 已设 600s 兜底。
 - 每侧用独立 kv_port（14579/14580），`peer_host`/`peer_port` 指向**对端**端口；同端口会 bind 冲突。
 - 代理的 `launch_proxy_hccl.sh` 用的是 PATH 里的 `python`；若后台启动后 9100 无响应，直接用
   `/usr/local/python3.11.14/bin/python3 scripts/disagg_proxy_1p1d.py ... > logs/proxy.log 2>&1 &` 起。
@@ -73,6 +75,18 @@ grep 'PD-TRANSFER.*consumer loaded' logs/decode.log | tail   # 应显示 layers=
 - Ascend KV 是 `[k, v]` 列表，layer 键用 `{layer}:0` / `{layer}:1`；extract/inject 改布局时要同步两处。
 - `get_num_new_matched_tokens` 返回 `len(prompt)-1` 是 vLLM PD 约定（留 1 个 token 触发 decode）。
 - 自定义模块 INFO 日志默认被 vLLM root(WARNING) 过滤；用 `logger.setLevel("INFO")` 或 `print(..., flush=True)`。
+
+## CPU DRAM 前缀缓存（producer, Phase 1，已在 `feat/cpu-dram-kv-cache`）
+- 仅 **producer(prefill)** 侧缓存**完整 prompt block** 的 KV 到 CPU DRAM：命中则 H2D 注入、跳过
+  prefill 重算；**跨卡 HCCL 仍全量发送**，consumer 行为不变。
+- 配置（`launch_prefill_hccl.sh` 的 `kv_connector_extra_config`）：`enable_host_cache=true`、
+  `host_cache_bytes`（默认 100GB，LRU 淘汰）。模块：`pd_hccl_connector/host_kv_cache.py`。
+- 命中要求**整段前缀一致**（链式 block hash，`block_size=128`）；且至少留 1 个 block 参与计算
+  （否则 scheduler `num_new_tokens==0` 断言）。
+- scheduler/worker connector 通过模块级单例共享缓存，依赖 TP=1 时二者在**同一 EngineCore 进程**
+  （日志里可见两条 `[PD-HOSTCACHE] enabled`）。
+- 实测：重复 648-token prompt 命中 5 block/640 token，TTFT 2.04s→1.51s；9.3k-token chunked
+  prompt 命中 73 block/9344 token，4.29s→2.58s，输出与 cold 完全一致；cold 仍 `SENT=RECV=56/请求`。
 
 ## 约束
 - `numpy` 必须 `1.26.4`；2.x 会让 CANN torchair/AOE 报 `np.float_` / `GEInitialize failed`。
