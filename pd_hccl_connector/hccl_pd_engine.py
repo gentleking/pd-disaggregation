@@ -19,7 +19,7 @@ import torch_npu
 import zmq
 
 from vllm.logger import init_logger
-from vllm.utils import get_ip
+from vllm.utils.network_utils import get_ip
 
 logger = init_logger(__name__)
 logger.setLevel("INFO")  # 非 vllm 模块默认被 root(WARNING) 过滤
@@ -264,10 +264,13 @@ class HcclPDEngine:
         pass
 
     def get_finished(self, finished_req_ids: set[str],
-                     no_compile_layers) -> tuple[set, set]:
-        sending = {r for r in finished_req_ids if r in self._finished_send}
-        recving = {r for r in finished_req_ids if r in self._finished_recv}
-        return sending, recving
+                     no_compile_layers=None) -> tuple[set, set]:
+        # KV 收发在本引擎内是同步完成的（send_tensor/recv_tensor 内已
+        # torch.npu.synchronize()），没有待完成的异步传输，因此不上报
+        # finished_sending/recving。vLLM 0.19 对 finished_sending 有
+        # `assert req_id in self.requests`，而 prefill 请求此时可能已被移除，
+        # 上报会触发断言崩溃（vLLM 自带 P2pNcclEngine 同样返回 None）。
+        return None, None
 
     # ---------------- consumer ----------------
     def _handle_meta(self, meta: dict):

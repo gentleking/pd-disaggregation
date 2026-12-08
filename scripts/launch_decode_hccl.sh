@@ -4,14 +4,15 @@
 # consumer 后启动，连接 producer 的 kv_port 14579
 # =============================================================================
 set -x
-source /workspace/pd-disaggregation/env.sh
-export PYTHONPATH=/workspace/pd-disaggregation:$PYTHONPATH
+source /root/pd-disaggregation/env.sh
+export PYTHONPATH=/root/pd-disaggregation:$PYTHONPATH
 
-export MODEL=/model/Qwen2.5-7B-Instruct
+export MODEL=/root/models/Qwen2.5-7B-Instruct
 
 export ASCEND_RT_VISIBLE_DEVICES=1
 export VLLM_ENABLE_V1_MULTIPROCESSING=1
 export VLLM_WORKER_MULTIPROC_METHOD=spawn
+export VLLM_DISABLE_REQUEST_ID_RANDOMIZATION=1
 
 python -m vllm.entrypoints.openai.api_server \
   --host 0.0.0.0 \
@@ -21,9 +22,8 @@ python -m vllm.entrypoints.openai.api_server \
   --no-enable-prefix-caching \
   --tensor-parallel-size 1 \
   --trust-remote-code \
-  --disable-log-requests \
   --block-size 128 \
   --max-model-len 32768 \
   --gpu-memory-utilization 0.9 \
   --kv-transfer-config '{"kv_connector":"HcclPDConnector","kv_role":"kv_consumer","kv_ip":"0.0.0.0","kv_port":"14580","kv_connector_module_path":"pd_hccl_connector.hccl_pd_connector","kv_connector_extra_config":{"peer_host":"127.0.0.1","peer_port":"14579"}}' \
-  > /workspace/pd-disaggregation/logs/decode.log 2>&1
+  > /root/pd-disaggregation/logs/decode.log 2>&1

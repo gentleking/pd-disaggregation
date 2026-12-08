@@ -20,7 +20,8 @@ from vllm.distributed.kv_transfer.kv_connector.v1.base import (
     KVConnectorBase_V1, KVConnectorMetadata, KVConnectorRole)
 from vllm.distributed.parallel_state import get_world_group
 from vllm.logger import init_logger
-from vllm.v1.attention.backends.mla.common import MLACommonMetadata
+from vllm.model_executor.layers.attention.mla_attention import (
+    MLACommonMetadata)
 from vllm.v1.core.sched.output import SchedulerOutput
 
 from pd_hccl_connector.hccl_pd_engine import HcclPDEngine
@@ -51,8 +52,10 @@ class HcclPDConnectorMetadata(KVConnectorMetadata):
 
 class HcclPDConnector(KVConnectorBase_V1):
 
-    def __init__(self, vllm_config: "VllmConfig", role: KVConnectorRole):
-        super().__init__(vllm_config=vllm_config, role=role)
+    def __init__(self, vllm_config: "VllmConfig", role: KVConnectorRole,
+                 kv_cache_config=None):
+        super().__init__(vllm_config=vllm_config, role=role,
+                         kv_cache_config=kv_cache_config)
         self._block_size = vllm_config.cache_config.block_size
         self._requests_need_load: dict[str, Any] = {}
         self.config = vllm_config.kv_transfer_config
@@ -127,7 +130,9 @@ class HcclPDConnector(KVConnectorBase_V1):
                 kv_cache = getattr(layer, 'kv_cache', None)
                 if kv_cache is None:
                     continue
-                layer = kv_cache[forward_context.virtual_engine]
+                # vLLM 0.19.x: attn layer's kv_cache is already the per-layer
+                # KV buffer (Ascend: [k, v] list), no virtual_engine index.
+                layer = kv_cache
                 if isinstance(layer, (list, tuple)):
                     kvs = [self.engine.recv_tensor(
                         request.request_id, f"{layer_name}:{i}")
@@ -234,25 +239,25 @@ class HcclPDConnector(KVConnectorBase_V1):
                     scheduler_output.num_scheduled_tokens)[new_req.req_id]
                 num_tokens = (num_scheduled_tokens +
                               new_req.num_computed_tokens)
-                if num_tokens < len(new_req.prompt_token_ids):
+                if num_tokens < len(new_req.prompt_token_ids or []):
                     self.chunked_prefill[new_req.req_id] = (
                         new_req.block_ids[0], new_req.prompt_token_ids)
                     continue
                 meta.add_request(request_id=new_req.req_id,
                                  block_ids=list(new_req.block_ids[0]),
-                                 num_tokens=len(new_req.prompt_token_ids))
+                                 num_tokens=len(new_req.prompt_token_ids or []))
                 continue
             if new_req.req_id in self._requests_need_load:
                 meta.add_request(request_id=new_req.req_id,
                                  block_ids=list(new_req.block_ids[0]),
-                                 num_tokens=len(new_req.prompt_token_ids))
+                                 num_tokens=len(new_req.prompt_token_ids or []))
                 self._requests_need_load.pop(new_req.req_id)
 
         cached_reqs = scheduler_output.scheduled_cached_reqs
         for i, req_id in enumerate(cached_reqs.req_ids):
             num_computed_tokens = cached_reqs.num_computed_tokens[i]
             new_block_ids = cached_reqs.new_block_ids[i]
-            resumed_from_preemption = cached_reqs.resumed_from_preemption[i]
+            resumed_from_preemption = req_id in cached_reqs.resumed_req_ids
             if self.is_producer:
                 num_scheduled_tokens = (
                     scheduler_output.num_scheduled_tokens)[req_id]

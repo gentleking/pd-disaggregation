@@ -1,0 +1,85 @@
+# AGENTS.md
+
+本仓库是**单机 2× Ascend 910B2** 上的 vLLM V1 Prefill/Decode 分离实现。核心是自定义
+`pd_hccl_connector`，用标准 HCCL P2P 在 prefill(producer, rank0) 与 decode(consumer, rank1) 间传 KV
+cache。官方 LMCache-Ascend hccl 通道 / Mooncake-NPU 在本环境**不可用**（缺驱动 RDMA），不要试图用
+`launch_prefill.sh`/`launch_decode.sh`/`launch_proxy.sh` 复现。
+
+## 当前容器实测环境（与 docs/ 里的旧假设不同，务必以这里为准）
+- 硬件：可见卡是物理 **NPU1 / NPU5**（逻辑 `ASCEND_RT_VISIBLE_DEVICES=0/1`）；`npu-smi info -t topo`
+  显示二者为 **SYS(PCIe)** 而非 HCCS，但标准 HCCL P2P 实测可用（`hccl_p2p_test.py` 通过）。
+- `torch 2.9.0+cpu` / `torch_npu 2.9.0` / `vllm 0.19.1` / `vllm-ascend 0.19.1rc1`（editable 在
+  `/vllm-workspace/`）/ `numpy 1.26.4` / CANN 8.5.1。
+- Python 是 `/usr/local/python3.11.14`（**不是** 3.11.13；`env.sh` 已改）。
+- `/model` 是**只读**挂载，无法写入；模型下载到 `/root/models/Qwen2.5-7B-Instruct`（`/model` 下只有空
+  `resnet/`）。启动脚本里的 `MODEL` 已指向该路径。
+- 仓库在 `/root/pd-disaggregation`；`launch_*_hccl.sh` 内路径已改为 `/root/...`（原为 `/workspace/...`）。
+- 本机无法写 `/model`，下载模型用 modelscope：
+  `modelscope download --model Qwen/Qwen2.5-7B-Instruct --local_dir /root/models/Qwen2.5-7B-Instruct`；
+  网络慢时 `tokenizer.json` 可能超时失败，单独补：`modelscope download --model Qwen/Qwen2.5-7B-Instruct tokenizer.json --local_dir ...`。
+
+## 运行（顺序有要求，全程约 3-4 分钟启动）
+```bash
+source env.sh                                          # Python3.11.14 + Ascend driver/toolkit LD_LIBRARY_PATH
+export PYTHONPATH=/root/pd-disaggregation:$PYTHONPATH  # 否则找不到 pd_hccl_connector 包
+mkdir -p logs
+# 先杀掉残留 vllm/EngineCore（下面模式不会误杀当前 shell）
+for p in $(ps -eo pid,cmd | awk '/vllm\.entrypoints\.openai\.api_server|EngineCore|multiprocessing\.spawn/ && !/awk/ {print $1}'); do kill -9 "$p"; done
+
+bash scripts/launch_prefill_hccl.sh   # producer: NPU0, HTTP :7100, kv_port 14579
+bash scripts/launch_decode_hccl.sh    # consumer: NPU1, HTTP :7200, kv_port 14580（必须后启动）
+bash scripts/launch_proxy_hccl.sh     # 简化 1P1D 代理 :9100
+```
+- producer 先启动并 bind，consumer 后启动 connect。prefill worker 会阻塞在 `HcclCommInitRootInfo`
+  等 decode 汇合（日志停在 connector 创建处属正常）；两侧都出现 `Application startup complete` 才算就绪。
+- 每侧用独立 kv_port（14579/14580），`peer_host`/`peer_port` 指向**对端**端口；同端口会 bind 冲突。
+- 代理的 `launch_proxy_hccl.sh` 用的是 PATH 里的 `python`；若后台启动后 9100 无响应，直接用
+  `/usr/local/python3.11.14/bin/python3 scripts/disagg_proxy_1p1d.py ... > logs/proxy.log 2>&1 &` 起。
+
+## 验证（无单元测试/构建系统）
+```bash
+# 双卡 HCCL 可用性（方案成立前提）
+ASCEND_RT_VISIBLE_DEVICES=0 python scripts/hccl_p2p_test.py --rank 0 --port 9002 &
+ASCEND_RT_VISIBLE_DEVICES=1 python scripts/hccl_p2p_test.py --rank 1 --port 9002 &  # 两日志含 "P2P test passed"
+
+# 端到端（模型名必须是脚本里的 MODEL 路径）
+curl -s http://127.0.0.1:9100/v1/completions -H 'Content-Type: application/json' \
+  -d '{"model":"/root/models/Qwen2.5-7B-Instruct","prompt":"The capital of France is","max_tokens":32}'
+# KV 真实传输：每请求 28 层×k,v = 56 个张量（第二请求后应为 112）
+grep -c 'PD-HCCL.*SENT' logs/prefill.log
+grep -c 'PD-HCCL.*RECV' logs/decode.log
+grep 'PD-TRANSFER.*consumer loaded' logs/decode.log | tail   # 应显示 layers=28
+```
+实测：请求 HTTP 200、输出正常，`SENT=RECV=56/请求`，`consumer loaded blocks=1 layers=28`。
+
+## vLLM 0.19.1 移植要点（本仓库已适配，改 connector 前必读）
+- import 路径变了：`vllm.utils.get_ip` → `vllm.utils.network_utils.get_ip`；
+  `vllm.v1.attention.backends.mla.common.MLACommonMetadata` →
+  `vllm.model_executor.layers.attention.mla_attention.MLACommonMetadata`。
+- `ForwardContext` 无 `virtual_engine`；attention 的 `kv_cache` 已是**该层的 per-layer 缓冲**，Ascend 为
+  `[k, v]` 两个 tensor 的列表。不要再 `kv_cache[forward_context.virtual_engine]`。
+- `CachedRequestData` 用 `resumed_req_ids`（集合），旧的 `resumed_from_preemption` 已删除。
+- `KVConnectorBase_V1.__init__` 增加 `kv_cache_config` 参数，工厂会按签名传入。
+- **`get_finished()` 必须返回 `(None, None)`**：本方案收发在 `send_tensor/recv_tensor` 内同步完成，
+  若上报 `finished_sending`，vLLM 0.19 会 `assert req_id in self.requests` 崩溃（自带 P2pNcclEngine 同样返回 None）。
+- **必须设 `VLLM_DISABLE_REQUEST_ID_RANDOMIZATION=1`**（两个启动脚本已加）：否则 vLLM 0.19 给内部
+  request_id 追加 8 位随机后缀，prefill/decode 的 id 不一致，consumer 永远等不到对应 KV 而挂起（日志里能看到
+  两组 request_id 仅末尾 hash 不同）。
+
+## 架构要点
+- 控制面 ZMQ ROUTER/DEALER（**不是 REQ/REP**，需要 producer 主动推送 META）；数据面 `HcclSend/HcclRecv`。
+- producer 发 META 后必须等 consumer 回 ACK 再 `HcclSend`，否则 HCCL rendezvous 死锁。
+- consumer 在后台 listener 线程 `HcclRecv` 存入 `_recv_store`；`start_load_kv` 只阻塞取用。
+- Ascend KV 是 `[k, v]` 列表，layer 键用 `{layer}:0` / `{layer}:1`；extract/inject 改布局时要同步两处。
+- `get_num_new_matched_tokens` 返回 `len(prompt)-1` 是 vLLM PD 约定（留 1 个 token 触发 decode）。
+- 自定义模块 INFO 日志默认被 vLLM root(WARNING) 过滤；用 `logger.setLevel("INFO")` 或 `print(..., flush=True)`。
+
+## 约束
+- `numpy` 必须 `1.26.4`；2.x 会让 CANN torchair/AOE 报 `np.float_` / `GEInitialize failed`。
+- 仅支持 1P1D / TP=1 / 单机 / 非 MLA 模型；跨机需 RDMA（本环境不支持）。
+- vLLM/vLLM-Ascend 为 `/vllm-workspace/` 下 editable 安装，可直接改源码。
+
+## 文档
+- `docs/01_LMCache_PD_Disaggregation.md`：方案 A 实现与验证结论
+- `docs/02_Mooncake_PD_Disaggregation.md`：RDMA 缺失根因
+- `docs/03_完整复现指南.md`：从零复现、原理、故障排查速查（基于旧版 vLLM 0.11，命令/版本需按本文件校正）

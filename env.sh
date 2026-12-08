@@ -14,7 +14,7 @@
 # =============================================================================
 
 # 1) 默认 Python 环境（3.11）
-export PATH=/usr/local/python3.11.13/bin:$PATH
+export PATH=/usr/local/python3.11.14/bin:$PATH
 
 # 2) Ascend driver 动态库（common + driver）
 #    缺少会导致: npu-smi 报 libdrvdsmi_host.so 找不到；
