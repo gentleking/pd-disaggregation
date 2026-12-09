@@ -85,8 +85,9 @@ grep 'PD-TRANSFER.*consumer loaded' logs/decode.log | tail   # 应显示 layers=
   （否则 scheduler `num_new_tokens==0` 断言）。
 - scheduler/worker connector 通过模块级单例共享缓存，依赖 TP=1 时二者在**同一 EngineCore 进程**
   （日志里可见两条 `[PD-HOSTCACHE] enabled`）。
-- 实测：重复 648-token prompt 命中 5 block/640 token，TTFT 2.04s→1.51s；9.3k-token chunked
-  prompt 命中 73 block/9344 token，4.29s→2.58s，输出与 cold 完全一致；cold 仍 `SENT=RECV=56/请求`。
+- 实测：重复 662-token prompt 命中 5 block/640 token，端到端请求耗时 2.04s→1.51s（completion=24）；
+  9352-token chunked prompt 命中 73 block/9344 token，4.29s→2.58s（completion=16），输出与 cold
+  完全一致；cold 仍 `SENT=RECV=56/请求`。
 
 ## 约束
 - `numpy` 必须 `1.26.4`；2.x 会让 CANN torchair/AOE 报 `np.float_` / `GEInitialize failed`。
