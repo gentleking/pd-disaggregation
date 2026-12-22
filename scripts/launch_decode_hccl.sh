@@ -14,6 +14,9 @@ export VLLM_ENABLE_V1_MULTIPROCESSING=1
 export VLLM_WORKER_MULTIPROC_METHOD=spawn
 export VLLM_DISABLE_REQUEST_ID_RANDOMIZATION=1
 
+CRYPTO_MODE="${KV_CRYPTO_MODE:-none}"
+KVCONFIG='{"kv_connector":"HcclPDConnector","kv_role":"kv_consumer","kv_ip":"0.0.0.0","kv_port":"14580","kv_connector_module_path":"pd_hccl_connector.hccl_pd_connector","kv_connector_extra_config":{"peer_host":"127.0.0.1","peer_port":"14579","crypto_mode":"'"$CRYPTO_MODE"'"}}'
+
 python -m vllm.entrypoints.openai.api_server \
   --host 0.0.0.0 \
   --port 7200 \
@@ -25,5 +28,5 @@ python -m vllm.entrypoints.openai.api_server \
   --block-size 128 \
   --max-model-len 32768 \
   --gpu-memory-utilization 0.9 \
-  --kv-transfer-config '{"kv_connector":"HcclPDConnector","kv_role":"kv_consumer","kv_ip":"0.0.0.0","kv_port":"14580","kv_connector_module_path":"pd_hccl_connector.hccl_pd_connector","kv_connector_extra_config":{"peer_host":"127.0.0.1","peer_port":"14579"}}' \
+  --kv-transfer-config "$KVCONFIG" \
   > /root/pd-disaggregation/logs/decode.log 2>&1

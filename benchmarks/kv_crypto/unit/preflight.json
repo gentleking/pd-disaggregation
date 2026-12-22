@@ -1,0 +1,93 @@
+{
+  "timestamp": "2026-12-18 09:36:19",
+  "torch": "2.9.0+cpu",
+  "shape": [
+    128,
+    4,
+    128
+  ],
+  "dtype": "torch.bfloat16",
+  "blocks": 6,
+  "seeds": {
+    "ok": true,
+    "660_full_hashes": 5,
+    "660_total_seeds": 6,
+    "prefix_consistent": true
+  },
+  "aes_operator_golden": {
+    "ok": true,
+    "shape": [
+      128,
+      4,
+      256
+    ],
+    "bytes": 131072,
+    "matches_pycryptodome": true
+  },
+  "modes": [
+    {
+      "mode": "xor",
+      "blocks": 6,
+      "shape": [
+        128,
+        4,
+        128
+      ],
+      "dtype": "torch.bfloat16",
+      "encoded_dtype": "torch.bfloat16",
+      "encode_s": 0.006,
+      "decode_s": 0.0289,
+      "exact": true,
+      "max_abs_err": 0.0,
+      "changed_from_plain": true,
+      "block_roundtrip_ok": true,
+      "block_max_abs_err": 0.0,
+      "host_cache_ciphertext_changed": true,
+      "host_cache_roundtrip_ok": true,
+      "ok": true
+    },
+    {
+      "mode": "orthogonal",
+      "blocks": 6,
+      "shape": [
+        128,
+        4,
+        128
+      ],
+      "dtype": "torch.bfloat16",
+      "encoded_dtype": "torch.float32",
+      "encode_s": 0.0305,
+      "decode_s": 0.0671,
+      "exact": false,
+      "max_abs_err": 1.9073486328125e-06,
+      "changed_from_plain": true,
+      "block_roundtrip_ok": true,
+      "block_max_abs_err": 1.9073486328125e-06,
+      "host_cache_ciphertext_changed": true,
+      "host_cache_roundtrip_ok": true,
+      "ok": true
+    },
+    {
+      "mode": "aes_ctr",
+      "blocks": 6,
+      "shape": [
+        128,
+        4,
+        128
+      ],
+      "dtype": "torch.bfloat16",
+      "encoded_dtype": "torch.bfloat16",
+      "encode_s": 0.002,
+      "decode_s": 0.0017,
+      "exact": true,
+      "max_abs_err": 0.0,
+      "changed_from_plain": true,
+      "block_roundtrip_ok": true,
+      "block_max_abs_err": 0.0,
+      "host_cache_ciphertext_changed": true,
+      "host_cache_roundtrip_ok": true,
+      "ok": true
+    }
+  ],
+  "all_ok": true
+}

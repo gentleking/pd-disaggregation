@@ -27,6 +27,8 @@ from vllm.v1.core.sched.output import SchedulerOutput
 from pd_hccl_connector.hccl_pd_engine import HcclPDEngine
 from pd_hccl_connector.host_kv_cache import (
     compute_block_hashes, get_shared_cache)
+from pd_hccl_connector.kv_transform import (
+    KVTransform, compute_block_seeds)
 
 if TYPE_CHECKING:
     from vllm.attention.backends.abstract import AttentionMetadata
@@ -44,6 +46,7 @@ class ReqMeta:
     num_tokens: int
     # producer: 该请求完整 prompt 的 block 链式 hash，用于写入/读取 host cache
     block_hashes: list[str] = field(default_factory=list)
+    block_seeds: list[str] = field(default_factory=list)
 
 @dataclass
 class CacheLoadMeta:
@@ -58,11 +61,12 @@ class HcclPDConnectorMetadata(KVConnectorMetadata):
     cache_loads: list[CacheLoadMeta] = field(default_factory=list)
 
     def add_request(self, request_id, block_ids, num_tokens,
-                    block_hashes=None):
+                    block_hashes=None, block_seeds=None):
         self.requests.append(
             ReqMeta(request_id=request_id, block_ids=block_ids,
                     num_tokens=num_tokens,
-                    block_hashes=block_hashes or []))
+                    block_hashes=block_hashes or [],
+                    block_seeds=block_seeds or []))
 
     def add_cache_load(self, request_id, block_ids, block_hashes):
         self.cache_loads.append(
@@ -80,6 +84,15 @@ class HcclPDConnector(KVConnectorBase_V1):
         self.config = vllm_config.kv_transfer_config
         self.is_producer = self.config.is_kv_producer
         self.chunked_prefill: dict[str, Any] = {}
+
+        crypto_mode = str(self.config.get_from_extra_config(
+            "crypto_mode", "none"))
+        crypto_key = self.config.get_from_extra_config("crypto_key", None)
+        if crypto_key is not None:
+            crypto_key = str(crypto_key)
+        self._transform = KVTransform(crypto_mode, crypto_key)
+        if self._transform.enabled:
+            logger.info("[PD-CRYPTO] enabled mode=%s", self._transform.mode)
 
         # producer 侧 CPU DRAM 前缀缓存（Phase 1，仅减少 prefill 重算）
         self._host_cache = None
@@ -113,6 +126,19 @@ class HcclPDConnector(KVConnectorBase_V1):
             self._host_cache.configure_layers(list(kv_caches.keys()))
             logger.info("[PD-HOSTCACHE] configured %d layers",
                         len(kv_caches))
+
+    def _encode_request_tensor(self, tensor: torch.Tensor,
+                               seeds: list[str], layer_name: str,
+                               kv_index: int) -> torch.Tensor:
+        return self._transform.encode_blocks(
+            tensor, seeds, layer_name, kv_index)
+
+    def _decode_request_tensor(self, tensor: torch.Tensor,
+                               seeds: list[str], layer_name: str,
+                               kv_index: int,
+                               out_dtype: torch.dtype) -> torch.Tensor:
+        return self._transform.decode_blocks(
+            tensor, seeds, layer_name, kv_index, out_dtype)
 
     # ==============================
     # Worker-side: load KV
@@ -176,14 +202,22 @@ class HcclPDConnector(KVConnectorBase_V1):
                 # KV buffer (Ascend: [k, v] list), no virtual_engine index.
                 layer = kv_cache
                 if isinstance(layer, (list, tuple)):
-                    kvs = [self.engine.recv_tensor(
-                        request.request_id, f"{layer_name}:{i}")
-                        for i in range(len(layer))]
+                    kvs = []
+                    for i in range(len(layer)):
+                        t = self.engine.recv_tensor(
+                            request.request_id, f"{layer_name}:{i}")
+                        t = self._decode_request_tensor(
+                            t, request.block_seeds, layer_name, i,
+                            layer[i].dtype)
+                        kvs.append(t)
                     inject_kv_into_layer(layer, kvs, request.block_ids,
                                          request.request_id)
                 else:
                     tensor = self.engine.recv_tensor(request.request_id,
                                                      layer_name)
+                    tensor = self._decode_request_tensor(
+                        tensor, request.block_seeds, layer_name, 0,
+                        layer.dtype)
                     inject_kv_into_layer(layer, tensor, request.block_ids,
                                          request.request_id)
             logger.info("[PD-TRANSFER] consumer loaded req=%s blocks=%d "
@@ -218,7 +252,14 @@ class HcclPDConnector(KVConnectorBase_V1):
                         kv = self._host_cache.get_layer(block_hash, layer_name)
                         if kv is None or i >= len(kv):
                             continue
-                        dst[block_id] = kv[i].to(dst.device)
+                        encoded = kv[i].to(dst.device)
+                        if self._transform.enabled:
+                            plain = self._transform.decode(
+                                encoded, block_hash, layer_name, i,
+                                out_dtype=dst.dtype)
+                        else:
+                            plain = encoded
+                        dst[block_id] = plain
             logger.info("[PD-HOSTCACHE] loaded prefix req=%s blocks=%d",
                         load.request_id, len(load.block_ids))
 
@@ -257,23 +298,32 @@ class HcclPDConnector(KVConnectorBase_V1):
                                request.request_id)
                 continue
             if isinstance(kv_cache, (list, tuple)):
-                for i, t in enumerate(kv_cache):
+                send_kv = [
+                    self._encode_request_tensor(t, request.block_seeds,
+                                                layer_name, i)
+                    for i, t in enumerate(kv_cache)
+                ]
+            else:
+                send_kv = self._encode_request_tensor(
+                    kv_cache, request.block_seeds, layer_name, 0)
+            if isinstance(send_kv, (list, tuple)):
+                for i, t in enumerate(send_kv):
                     self.engine.send_tensor(request.request_id,
                                             f"{layer_name}:{i}", t)
             else:
                 self.engine.send_tensor(request.request_id, layer_name,
-                                        kv_cache)
+                                        send_kv)
 
             # 写入 host cache：完整 prompt block 的 KV（D2H）
             if (self._host_cache is not None and request.block_hashes
-                    and isinstance(kv_cache, (list, tuple))
-                    and len(kv_cache) >= 2):
+                    and isinstance(send_kv, (list, tuple))
+                    and len(send_kv) >= 2):
                 n = min(len(request.block_hashes), len(request.block_ids),
-                        kv_cache[0].shape[0])
+                        send_kv[0].shape[0])
                 for j in range(n):
                     self._host_cache.put_layer(
                         request.block_hashes[j], layer_name,
-                        kv_cache[0][j], kv_cache[1][j])
+                        send_kv[0][j], send_kv[1][j])
                 logger.info("[PD-HOSTCACHE] stored %s req=%s blocks=%d",
                             layer_name, request.request_id, n)
             logger.info("[PD-TRANSFER] producer sent %s req=%s blocks=%d "
@@ -363,15 +413,22 @@ class HcclPDConnector(KVConnectorBase_V1):
                     continue
                 bh = (compute_block_hashes(prompt, self._block_size)
                       if self._host_cache is not None else [])
+                bseeds = (compute_block_seeds(prompt, self._block_size)
+                          if self._transform.enabled else [])
                 meta.add_request(request_id=new_req.req_id,
                                  block_ids=list(new_req.block_ids[0]),
                                  num_tokens=len(prompt),
-                                 block_hashes=bh)
+                                 block_hashes=bh,
+                                 block_seeds=bseeds)
                 continue
             if new_req.req_id in self._requests_need_load:
+                prompt = new_req.prompt_token_ids or []
+                bseeds = (compute_block_seeds(prompt, self._block_size)
+                          if self._transform.enabled else [])
                 meta.add_request(request_id=new_req.req_id,
                                  block_ids=list(new_req.block_ids[0]),
-                                 num_tokens=len(new_req.prompt_token_ids or []))
+                                 num_tokens=len(prompt),
+                                 block_seeds=bseeds)
                 self._requests_need_load.pop(new_req.req_id)
 
         cached_reqs = scheduler_output.scheduled_cached_reqs
@@ -396,9 +453,13 @@ class HcclPDConnector(KVConnectorBase_V1):
                     continue
                 bh = (compute_block_hashes(prompt_token_ids, self._block_size)
                       if self._host_cache is not None else [])
+                bseeds = (compute_block_seeds(prompt_token_ids,
+                                              self._block_size)
+                          if self._transform.enabled else [])
                 meta.add_request(request_id=req_id, block_ids=block_ids,
                                  num_tokens=len(prompt_token_ids),
-                                 block_hashes=bh)
+                                 block_hashes=bh,
+                                 block_seeds=bseeds)
                 self.chunked_prefill.pop(req_id, None)
                 continue
             if not resumed_from_preemption:
@@ -406,8 +467,11 @@ class HcclPDConnector(KVConnectorBase_V1):
             if req_id in self._requests_need_load:
                 request, _ = self._requests_need_load.pop(req_id)
                 block_ids = list(new_block_ids[0])
+                prompt = request.prompt_token_ids or []
+                bseeds = (compute_block_seeds(prompt, self._block_size)
+                          if self._transform.enabled else [])
                 meta.add_request(request_id=req_id, block_ids=block_ids,
-                                 num_tokens=0)
+                                 num_tokens=0, block_seeds=bseeds)
 
         self._requests_need_load.clear()
         logger.info("[PD-DEBUG] build_connector_meta is_producer=%s "

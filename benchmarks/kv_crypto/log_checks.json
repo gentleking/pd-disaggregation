@@ -1,0 +1,67 @@
+{
+  "baseline": {
+    "repeated_cold_warm": {
+      "hit": 3,
+      "loaded_prefix": 3,
+      "sent": 392,
+      "recv": 392,
+      "errors": 0
+    },
+    "vllm_bench_serve": {
+      "runs": 6,
+      "all_exit_zero": true
+    }
+  },
+  "none": {
+    "repeated_cold_warm": {
+      "hit": 3,
+      "loaded_prefix": 3,
+      "sent": 392,
+      "recv": 392,
+      "errors": 0
+    }
+  },
+  "xor": {
+    "repeated_cold_warm": {
+      "hit": 3,
+      "loaded_prefix": 3,
+      "sent": 392,
+      "recv": 392,
+      "errors": 0
+    },
+    "vllm_bench_serve": {
+      "requests": 48,
+      "sent": 2688,
+      "recv": 2688,
+      "errors": 0
+    }
+  },
+  "orthogonal": {
+    "repeated_cold_warm": {
+      "hit": 3,
+      "loaded_prefix": 3,
+      "sent": 392,
+      "recv": 392,
+      "errors": 0
+    },
+    "vllm_bench_serve": {
+      "requests": 48,
+      "sent": 2688,
+      "recv": 2688,
+      "errors": 0
+    }
+  },
+  "aes_ctr": {
+    "combined_repeated_and_bench": {
+      "requests": 55,
+      "crypto_enabled_logs_prefill": 2,
+      "crypto_enabled_logs_decode": 2,
+      "hit": 27,
+      "loaded_prefix": 27,
+      "stored": 1512,
+      "sent": 3080,
+      "recv": 3080,
+      "errors": 0
+    }
+  }
+}
