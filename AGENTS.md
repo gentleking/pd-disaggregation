@@ -85,14 +85,19 @@ grep 'PD-TRANSFER.*consumer loaded' logs/decode.log | tail   # 应显示 layers=
 
 ## KV Cache 加解密/混淆
 - 通过 `kv_connector_extra_config.crypto_mode` 或环境变量 `KV_CRYPTO_MODE` 选择
-  `none | xor | orthogonal | aes_ctr`（默认 `none`）；密钥从 `KV_CRYPTO_KEY`（hex，≥16 字节）或
-  extra_config `crypto_key` 读取，两侧一致；日志只打印 `[PD-CRYPTO] enabled mode=...`，不打印密钥。
-- 变换按 block 粒度进行并与 host cache 联动：host cache 保存密文/混淆结果，命中时 decode 后注入；
-  `save_kv_layer` encode 后同时 send + put；consumer recv 后 decode 再 inject；模块 `kv_transform.py`。
+  `none | xor | orthogonal | aes_ctr | aes_gcm`（默认 `none`）；密钥从 `KV_CRYPTO_KEY`（hex，≥16 字节）或
+  extra_config `crypto_key` 读取，两侧一致；可选 `crypto_key_id`/`KV_CRYPTO_KEY_ID`（未设置时由主密钥派生）；
+  日志只打印 `[PD-CRYPTO] enabled mode=... key_id=...`，不打印密钥。
+- 变换按 block 粒度进行并与 host cache 联动：host cache 保存密文/混淆结果（`aes_gcm` 另存 nonce/tag/key_id/alg），
+  命中时 decode 后注入；`save_kv_layer` encode 后同时 send + put；consumer recv 后 decode 再 inject；模块 `kv_transform.py`。
 - `xor`/`aes_ctr` 密文保持 bf16 且精确可逆；`orthogonal` 按 head 向量左乘正交矩阵，密文/缓存为 float32
   （往返 max_abs_err≈1.9e-6），输出 token 级一致。
 - `aes_ctr` 复用 `/workspace/kvcache-dev/aes_ctr_decrypt_op`（可用 `AES_CTR_OP_DIR` 覆盖），逐 block/layer/kv
   派生 AES-128 key，使用异步 `npu_aes_ctr_decrypt_out_async`；算子固定 IV=0、无 AEAD。
+- `aes_gcm` 当前使用 CPU 算子包 `cpu_aes_gcm_operator`（可用 `AES_GCM_OP_MODULE` 替换后续 NPU 算子）：
+  每 block 随机 12B nonce、16B tag、AAD 绑定 seed/layer/kv/block_index/key_id；nonce/tag/key_id/alg 通过
+  `META["crypto"]` 传递并随 host cache 保存；master key 假设握手后已确认，握手/防重放/轮换尚未实现。
+  解密校验 tag/AAD/key_id 失败会拒绝注入；CPU 路径吞吐约 165 MiB/s，20xx 输入 TTFT 明显增加。
 - 测试脚本：`scripts/test_kv_transform.py`、`scripts/bench_kv_transform.py`、`scripts/bench_kv_crypto.py`；
   原始结果在 `benchmarks/kv_crypto/`；设计、性能结果与安全边界见 `docs/01_方案架构.md` 第 6 节。
 

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-18 09:46:02",
+  "timestamp": "2026-12-22 13:16:02",
   "repeated": {
     "none": {
       "summary": {
@@ -90,6 +90,25 @@
           "total_median_s": 1.6757,
           "ttft_mean_s": 0.5935,
           "total_mean_s": 1.6722
+        },
+        "cold_warm_all_match": true
+      },
+      "outputs_match_baseline": true,
+      "output_sample": " years, driven by advances in deep learning, large-scale computing, and the availability of vast datasets. Modern AI systems can"
+    },
+    "aes_gcm": {
+      "summary": {
+        "cold": {
+          "ttft_median_s": 0.9303,
+          "total_median_s": 2.0656,
+          "ttft_mean_s": 0.9308,
+          "total_mean_s": 2.0495
+        },
+        "warm": {
+          "ttft_median_s": 1.1253,
+          "total_median_s": 2.2647,
+          "ttft_mean_s": 1.1333,
+          "total_mean_s": 2.2632
         },
         "cold_warm_all_match": true
       },
@@ -521,6 +540,112 @@
           }
         ]
       }
+    },
+    "aes_gcm": {
+      "128": {
+        "median_of_3_runs": {
+          "request_throughput": 0.506,
+          "output_throughput": 32.364,
+          "mean_ttft_ms": 435.325,
+          "mean_tpot_ms": 52.495,
+          "mean_itl_ms": 52.495,
+          "p99_ttft_ms": 455.624,
+          "p99_tpot_ms": 53.304
+        },
+        "all_runs": [
+          {
+            "request_throughput": 0.5002830325342156,
+            "output_throughput": 32.0181140821898,
+            "mean_ttft_ms": 449.30585272959433,
+            "median_ttft_ms": 454.17036092840135,
+            "mean_tpot_ms": 52.66957842682059,
+            "median_tpot_ms": 52.909085588041876,
+            "mean_itl_ms": 52.669585330895934,
+            "p99_ttft_ms": 461.81055719032884,
+            "p99_tpot_ms": 53.93319878235666,
+            "completed": 8,
+            "failed": 0
+          },
+          {
+            "request_throughput": 0.5056822606685379,
+            "output_throughput": 32.36366468278643,
+            "mean_ttft_ms": 435.32523966860026,
+            "median_ttft_ms": 429.60802651941776,
+            "mean_tpot_ms": 52.11895676736262,
+            "median_tpot_ms": 52.164699721504896,
+            "mean_itl_ms": 52.118964288161976,
+            "p99_ttft_ms": 455.62413215171546,
+            "p99_tpot_ms": 53.228735275056565,
+            "completed": 8,
+            "failed": 0
+          },
+          {
+            "request_throughput": 0.5074984170301523,
+            "output_throughput": 32.47989868992975,
+            "mean_ttft_ms": 403.0393448192626,
+            "median_ttft_ms": 388.4958844864741,
+            "mean_tpot_ms": 52.49502462758092,
+            "median_tpot_ms": 52.841028588498745,
+            "mean_itl_ms": 52.49503218672342,
+            "p99_ttft_ms": 435.11292840586975,
+            "p99_tpot_ms": 53.30418551776794,
+            "completed": 8,
+            "failed": 0
+          }
+        ]
+      },
+      "2048": {
+        "median_of_3_runs": {
+          "request_throughput": 0.228,
+          "output_throughput": 14.586,
+          "mean_ttft_ms": 5337.824,
+          "mean_tpot_ms": 51.424,
+          "mean_itl_ms": 51.424,
+          "p99_ttft_ms": 5545.153,
+          "p99_tpot_ms": 52.378
+        },
+        "all_runs": [
+          {
+            "request_throughput": 0.2599556337754419,
+            "output_throughput": 16.63716056162828,
+            "mean_ttft_ms": 4286.044432723429,
+            "median_ttft_ms": 4090.783871593885,
+            "mean_tpot_ms": 51.2973670953966,
+            "median_tpot_ms": 51.3022902868836,
+            "mean_itl_ms": 51.297371757553066,
+            "p99_ttft_ms": 5281.502557322383,
+            "p99_tpot_ms": 52.377665314439035,
+            "completed": 8,
+            "failed": 0
+          },
+          {
+            "request_throughput": 0.22227573508739662,
+            "output_throughput": 14.225647045593384,
+            "mean_ttft_ms": 5582.128267997177,
+            "median_ttft_ms": 5464.04511644505,
+            "mean_tpot_ms": 51.424246101680815,
+            "median_tpot_ms": 51.446219610552944,
+            "mean_itl_ms": 51.42425197464902,
+            "p99_ttft_ms": 6497.0013598538935,
+            "p99_tpot_ms": 52.15015401291321,
+            "completed": 8,
+            "failed": 0
+          },
+          {
+            "request_throughput": 0.227907500916487,
+            "output_throughput": 14.586080058655169,
+            "mean_ttft_ms": 5337.8239608427975,
+            "median_ttft_ms": 5371.573576470837,
+            "mean_tpot_ms": 51.77158009471549,
+            "median_tpot_ms": 51.813143800707564,
+            "mean_itl_ms": 51.77158592841661,
+            "p99_ttft_ms": 5545.153050932568,
+            "p99_tpot_ms": 52.7301580594143,
+            "completed": 8,
+            "failed": 0
+          }
+        ]
+      }
     }
   },
   "micro": {
@@ -589,10 +714,32 @@
         "encode_throughput_mib_s": 607.61,
         "decode_throughput_mib_s": 608.93
       }
+    },
+    "aes_gcm": {
+      "768tok_6blk": {
+        "encode_median_s": 0.251,
+        "decode_median_s": 0.2492,
+        "plaintext_bytes": 44040192,
+        "encoded_dtype": "torch.bfloat16",
+        "exact_roundtrip": true,
+        "max_abs_err": 0.0,
+        "encode_throughput_mib_s": 167.33,
+        "decode_throughput_mib_s": 168.54
+      },
+      "2048tok_16blk": {
+        "encode_median_s": 0.6809,
+        "decode_median_s": 0.6778,
+        "plaintext_bytes": 117440512,
+        "encoded_dtype": "torch.bfloat16",
+        "exact_roundtrip": true,
+        "max_abs_err": 0.0,
+        "encode_throughput_mib_s": 164.49,
+        "decode_throughput_mib_s": 165.24
+      }
     }
   },
   "unit": {
-    "timestamp": "2026-12-18 09:36:19",
+    "timestamp": "2026-12-22 13:05:39",
     "torch": "2.9.0+cpu",
     "shape": [
       128,
@@ -617,6 +764,22 @@
       "bytes": 131072,
       "matches_pycryptodome": true
     },
+    "cpu_gcm_operator": {
+      "ok": true,
+      "nist_vector_ok": true,
+      "cryptography_golden_ok": true,
+      "ciphertext_hex": "0388dace60b6a392f328c2b971b2fe78",
+      "tag_hex": "ab6e47d42cec13bdf53a67b21257bddf",
+      "tamper_checks": {
+        "bad_tag": true,
+        "bad_nonce": true,
+        "bad_aad": true,
+        "bad_cipher": true,
+        "bad_key": true
+      },
+      "batch_ok": true,
+      "dtype_preserved": "torch.bfloat16"
+    },
     "modes": [
       {
         "mode": "xor",
@@ -628,8 +791,9 @@
         ],
         "dtype": "torch.bfloat16",
         "encoded_dtype": "torch.bfloat16",
-        "encode_s": 0.006,
-        "decode_s": 0.0289,
+        "has_meta": false,
+        "encode_s": 0.0062,
+        "decode_s": 0.0025,
         "exact": true,
         "max_abs_err": 0.0,
         "changed_from_plain": true,
@@ -637,6 +801,8 @@
         "block_max_abs_err": 0.0,
         "host_cache_ciphertext_changed": true,
         "host_cache_roundtrip_ok": true,
+        "tamper_rejected": null,
+        "wrong_key_rejected": null,
         "ok": true
       },
       {
@@ -649,8 +815,9 @@
         ],
         "dtype": "torch.bfloat16",
         "encoded_dtype": "torch.float32",
-        "encode_s": 0.0305,
-        "decode_s": 0.0671,
+        "has_meta": false,
+        "encode_s": 0.0283,
+        "decode_s": 0.0631,
         "exact": false,
         "max_abs_err": 1.9073486328125e-06,
         "changed_from_plain": true,
@@ -658,6 +825,8 @@
         "block_max_abs_err": 1.9073486328125e-06,
         "host_cache_ciphertext_changed": true,
         "host_cache_roundtrip_ok": true,
+        "tamper_rejected": null,
+        "wrong_key_rejected": null,
         "ok": true
       },
       {
@@ -670,8 +839,9 @@
         ],
         "dtype": "torch.bfloat16",
         "encoded_dtype": "torch.bfloat16",
-        "encode_s": 0.002,
-        "decode_s": 0.0017,
+        "has_meta": false,
+        "encode_s": 0.0018,
+        "decode_s": 0.0016,
         "exact": true,
         "max_abs_err": 0.0,
         "changed_from_plain": true,
@@ -679,6 +849,32 @@
         "block_max_abs_err": 0.0,
         "host_cache_ciphertext_changed": true,
         "host_cache_roundtrip_ok": true,
+        "tamper_rejected": null,
+        "wrong_key_rejected": null,
+        "ok": true
+      },
+      {
+        "mode": "aes_gcm",
+        "blocks": 6,
+        "shape": [
+          128,
+          4,
+          128
+        ],
+        "dtype": "torch.bfloat16",
+        "encoded_dtype": "torch.bfloat16",
+        "has_meta": true,
+        "encode_s": 0.005,
+        "decode_s": 0.0045,
+        "exact": true,
+        "max_abs_err": 0.0,
+        "changed_from_plain": true,
+        "block_roundtrip_ok": true,
+        "block_max_abs_err": 0.0,
+        "host_cache_ciphertext_changed": true,
+        "host_cache_roundtrip_ok": true,
+        "tamper_rejected": true,
+        "wrong_key_rejected": true,
         "ok": true
       }
     ],

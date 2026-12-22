@@ -1,0 +1,77 @@
+{
+  "timestamp": "2026-12-22 13:06:29",
+  "layers": 28,
+  "shape": [
+    128,
+    4,
+    128
+  ],
+  "dtype": "torch.bfloat16",
+  "repeats": 3,
+  "results": [
+    {
+      "mode": "aes_gcm",
+      "layers": 28,
+      "blocks_per_request": 6,
+      "tokens": 768,
+      "shape": [
+        128,
+        4,
+        128
+      ],
+      "dtype": "torch.bfloat16",
+      "encoded_dtype": "torch.bfloat16",
+      "encode_median_s": 0.251,
+      "decode_median_s": 0.2492,
+      "encode_mean_s": 0.2507,
+      "decode_mean_s": 0.2489,
+      "encode_rounds_s": [
+        0.2494,
+        0.251,
+        0.2516
+      ],
+      "decode_rounds_s": [
+        0.2473,
+        0.2492,
+        0.2502
+      ],
+      "plaintext_bytes": 44040192,
+      "encode_throughput_mib_s": 167.33,
+      "decode_throughput_mib_s": 168.54,
+      "exact_roundtrip": true,
+      "max_abs_err": 0.0
+    },
+    {
+      "mode": "aes_gcm",
+      "layers": 28,
+      "blocks_per_request": 16,
+      "tokens": 2048,
+      "shape": [
+        128,
+        4,
+        128
+      ],
+      "dtype": "torch.bfloat16",
+      "encoded_dtype": "torch.bfloat16",
+      "encode_median_s": 0.6809,
+      "decode_median_s": 0.6778,
+      "encode_mean_s": 0.6815,
+      "decode_mean_s": 0.6779,
+      "encode_rounds_s": [
+        0.68,
+        0.6809,
+        0.6837
+      ],
+      "decode_rounds_s": [
+        0.6766,
+        0.6778,
+        0.6794
+      ],
+      "plaintext_bytes": 117440512,
+      "encode_throughput_mib_s": 164.49,
+      "decode_throughput_mib_s": 165.24,
+      "exact_roundtrip": true,
+      "max_abs_err": 0.0
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import ctypes
 import queue
 import threading
 import time
+from typing import Any
 
 import msgpack
 import torch
@@ -157,6 +158,7 @@ class HcclPDEngine:
 
         # 数据面
         self._recv_store: dict[str, torch.Tensor] = {}
+        self._recv_meta: dict[str, Any] = {}
         self._recv_store_cv = threading.Condition()
         self._finished_recv: set[str] = set()
         self._finished_send: set[str] = set()
@@ -226,7 +228,8 @@ class HcclPDEngine:
 
     # ---------------- producer ----------------
     def send_tensor(self, request_id: str, layer_name: str,
-                    tensor: torch.Tensor) -> bool:
+                    tensor: torch.Tensor,
+                    crypto_meta: dict | None = None) -> bool:
         if not self.is_producer:
             return True
         tensor = tensor.contiguous()
@@ -241,6 +244,8 @@ class HcclPDEngine:
             "numel": numel,
             "hccl_dtype": dtype,
         }
+        if crypto_meta is not None:
+            meta["crypto"] = crypto_meta
         with self._send_lock:
             self._send_to_peer(meta)
             # 等待 consumer 确认即将 post HcclRecv, 避免 rendezvous 死锁
@@ -287,6 +292,7 @@ class HcclPDEngine:
             key = meta["request_id"] + "#" + meta["layer"]
             with self._recv_store_cv:
                 self._recv_store[key] = tensor
+                self._recv_meta[key] = meta.get("crypto")
                 self._recv_store_cv.notify_all()
             self._finished_recv.add(meta["request_id"])
             print(f"[PD-HCCL] consumer RECV numel={meta['numel']} "
@@ -297,7 +303,8 @@ class HcclPDEngine:
             logger.exception("HcclPDEngine _handle_meta failed for %s",
                              meta.get("request_id"))
 
-    def recv_tensor(self, request_id: str, layer_name: str) -> torch.Tensor:
+    def recv_tensor_with_meta(self, request_id: str,
+                              layer_name: str) -> tuple[torch.Tensor, Any]:
         key = request_id + "#" + layer_name
         deadline = time.time() + 300
         with self._recv_store_cv:
@@ -308,6 +315,11 @@ class HcclPDEngine:
                         f"Timeout waiting for KV {key} from prefill")
                 self._recv_store_cv.wait(min(remaining, 10.0))
             tensor = self._recv_store.pop(key)
+            crypto_meta = self._recv_meta.pop(key, None)
+        return tensor, crypto_meta
+
+    def recv_tensor(self, request_id: str, layer_name: str) -> torch.Tensor:
+        tensor, _ = self.recv_tensor_with_meta(request_id, layer_name)
         return tensor
 
     def close(self):

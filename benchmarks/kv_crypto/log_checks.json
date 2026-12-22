@@ -63,5 +63,18 @@
       "recv": 3080,
       "errors": 0
     }
+  },
+  "aes_gcm": {
+    "combined_repeated_and_bench": {
+      "requests": 55,
+      "crypto_enabled_logs_prefill": 2,
+      "crypto_enabled_logs_decode": 2,
+      "hit": 27,
+      "loaded_prefix": 27,
+      "stored": 1512,
+      "sent": 3080,
+      "recv": 3080,
+      "errors": 0
+    }
   }
 }

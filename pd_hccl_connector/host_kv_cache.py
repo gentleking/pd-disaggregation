@@ -33,13 +33,35 @@ def compute_block_hashes(token_ids, block_size: int) -> list[str]:
     return hashes
 
 
+def _meta_nbytes(meta) -> int:
+    if meta is None:
+        return 0
+    if isinstance(meta, (bytes, bytearray)):
+        return len(meta)
+    if isinstance(meta, str):
+        return len(meta.encode("utf-8"))
+    if isinstance(meta, dict):
+        return sum(_meta_nbytes(k) + _meta_nbytes(v)
+                   for k, v in meta.items())
+    if isinstance(meta, (list, tuple)):
+        return sum(_meta_nbytes(x) for x in meta)
+    return 0
+
+
+def _entry_nbytes(entry) -> int:
+    k, v = entry[0], entry[1]
+    meta = entry[2] if len(entry) > 2 else None
+    return (k.numel() * k.element_size() + v.numel() * v.element_size()
+            + _meta_nbytes(meta))
+
+
 class HostKVCache:
-    """按 block_hash 存单 block 的 KV（每层 k/v 一个 CPU tensor）。"""
+    """按 block_hash 存单 block 的 KV（每层 k/v 一个 CPU tensor + 可选密文元数据）。"""
 
     def __init__(self, max_bytes: int):
         self.max_bytes = int(max_bytes)
         self._lock = threading.Lock()
-        self._blocks: "OrderedDict[str, dict[str, tuple[torch.Tensor, torch.Tensor]]]" = OrderedDict()
+        self._blocks: "OrderedDict[str, dict[str, tuple]]" = OrderedDict()
         self._block_bytes: dict[str, int] = {}
         self._total_bytes = 0
         self._layer_names: Optional[set[str]] = None
@@ -74,13 +96,32 @@ class HostKVCache:
             if entry is None or layer_name not in entry:
                 return None
             self._blocks.move_to_end(block_hash)
-            return entry[layer_name]
+            item = entry[layer_name]
+            return item[0], item[1]
+
+    def get_layer_with_meta(self, block_hash: str,
+                            layer_name: str) -> Optional[tuple]:
+        with self._lock:
+            entry = self._blocks.get(block_hash)
+            if entry is None or layer_name not in entry:
+                return None
+            self._blocks.move_to_end(block_hash)
+            item = entry[layer_name]
+            meta = item[2] if len(item) > 2 else None
+            return item[0], item[1], meta
 
     def put_layer(self, block_hash: str, layer_name: str,
-                  k: torch.Tensor, v: torch.Tensor) -> None:
+                  k: torch.Tensor, v: torch.Tensor,
+                  crypto_meta=None) -> None:
         k = k.detach().to("cpu").contiguous()
         v = v.detach().to("cpu").contiguous()
-        nbytes = k.numel() * k.element_size() + v.numel() * v.element_size()
+        if isinstance(k, torch.Tensor) and k.device.type != "cpu":
+            k = k.cpu()
+        if isinstance(v, torch.Tensor) and v.device.type != "cpu":
+            v = v.cpu()
+        nbytes = (k.numel() * k.element_size()
+                  + v.numel() * v.element_size()
+                  + _meta_nbytes(crypto_meta))
         with self._lock:
             entry = self._blocks.get(block_hash)
             if entry is None:
@@ -89,11 +130,10 @@ class HostKVCache:
                 self._block_bytes[block_hash] = 0
             old = entry.get(layer_name)
             if old is not None:
-                old_bytes = (old[0].numel() * old[0].element_size()
-                             + old[1].numel() * old[1].element_size())
+                old_bytes = _entry_nbytes(old)
                 self._total_bytes -= old_bytes
                 self._block_bytes[block_hash] -= old_bytes
-            entry[layer_name] = (k, v)
+            entry[layer_name] = (k, v, crypto_meta)
             self._total_bytes += nbytes
             self._block_bytes[block_hash] += nbytes
             self._blocks.move_to_end(block_hash)
@@ -102,10 +142,8 @@ class HostKVCache:
     def _evict_locked(self) -> None:
         while self._total_bytes > self.max_bytes and self._blocks:
             _, entry = self._blocks.popitem(last=False)
-            # 需要 block_hash 对应的字节数：重新计算被淘汰 entry 的字节更稳妥
-            evicted_bytes = sum(
-                t.numel() * t.element_size()
-                for kv in entry.values() for t in kv)
+            evicted_bytes = sum(_entry_nbytes(item)
+                                for item in entry.values())
             self._total_bytes -= evicted_bytes
 
     def stats(self) -> dict:

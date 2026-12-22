@@ -1,14 +1,56 @@
 import hashlib
 import hmac
+import importlib
+import json
 import os
 import sys
 import threading
+from dataclasses import dataclass
 
 import torch
 
 
-VALID_MODES = ("none", "xor", "orthogonal", "aes_ctr")
+VALID_MODES = ("none", "xor", "orthogonal", "aes_ctr", "aes_gcm")
 AES_CTR_OP_DIR_DEFAULT = "/workspace/kvcache-dev/aes_ctr_decrypt_op"
+GCM_ALG = "AES-128-GCM"
+GCM_NONCE_BYTES = 12
+GCM_OP_MODULE_DEFAULT = "cpu_aes_gcm_operator"
+
+
+@dataclass(frozen=True)
+class BlockCryptoMeta:
+    mode: str
+    alg: str
+    key_id: str
+    nonce: bytes
+    tag: bytes
+
+    def to_dict(self) -> dict:
+        return {
+            "mode": self.mode,
+            "alg": self.alg,
+            "key_id": self.key_id,
+            "nonce": self.nonce,
+            "tag": self.tag,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "BlockCryptoMeta":
+        if not isinstance(data, dict):
+            raise ValueError("crypto metadata must be a dict")
+        nonce = data.get("nonce", b"")
+        tag = data.get("tag", b"")
+        if not isinstance(nonce, (bytes, bytearray)):
+            raise ValueError("crypto metadata nonce must be bytes")
+        if not isinstance(tag, (bytes, bytearray)):
+            raise ValueError("crypto metadata tag must be bytes")
+        return cls(
+            mode=str(data.get("mode", "")),
+            alg=str(data.get("alg", "")),
+            key_id=str(data.get("key_id", "")),
+            nonce=bytes(nonce),
+            tag=bytes(tag),
+        )
 
 
 def compute_block_seeds(token_ids, block_size: int) -> list[str]:
@@ -50,7 +92,8 @@ def _int_dtype_for(tensor: torch.Tensor) -> torch.dtype:
 
 
 class KVTransform:
-    def __init__(self, mode: str = "none", key_hex: str | None = None):
+    def __init__(self, mode: str = "none", key_hex: str | None = None,
+                 key_id: str | None = None):
         mode = (mode or "none").strip().lower()
         if mode not in VALID_MODES:
             raise ValueError(
@@ -76,11 +119,20 @@ class KVTransform:
                 raise ValueError(
                     f"crypto key must be at least 16 bytes, got "
                     f"{len(self.master_key)}")
+        if self.enabled:
+            if key_id is None or str(key_id).strip() == "":
+                key_id = hmac.new(
+                    self.master_key, b"pd-crypto-key-id",
+                    hashlib.sha256).hexdigest()[:16]
+            self.key_id = str(key_id).strip()
+        else:
+            self.key_id = ""
         self._lock = threading.Lock()
         self._xor_masks: dict = {}
         self._orth_mats: dict = {}
         self._aes_keys: dict = {}
         self._aes_op = None
+        self._gcm_op = None
 
     def _derive(self, label: str, msg: str) -> bytes:
         payload = f"{self.mode}|{label}|{msg}".encode()
@@ -235,6 +287,203 @@ class KVTransform:
             self._store_aes_keys(to_store)
         return keys
 
+    def _load_gcm_op(self):
+        with self._lock:
+            if self._gcm_op is not None:
+                return self._gcm_op
+        module_name = os.environ.get(
+            "AES_GCM_OP_MODULE", GCM_OP_MODULE_DEFAULT)
+        try:
+            op = importlib.import_module(module_name)
+            if not (hasattr(op, "encrypt") and hasattr(op, "decrypt")):
+                raise TypeError(
+                    f"{module_name} must expose encrypt() and decrypt()")
+        except Exception as exc:
+            raise RuntimeError(
+                f"Failed to load AES-GCM operator {module_name}: {exc}"
+            ) from exc
+        with self._lock:
+            self._gcm_op = op
+        return op
+
+    def _gcm_key_bytes(self, seed: str, layer_name: str,
+                       kv_index: int) -> bytes:
+        digest = self._derive(
+            "aes_gcm_key", f"{seed}|{layer_name}|{kv_index}")
+        return digest[:16]
+
+    def _gcm_aad(self, seed: str, layer_name: str, kv_index: int,
+                 block_index: int) -> bytes:
+        payload = {
+            "version": 1,
+            "mode": self.mode,
+            "alg": GCM_ALG,
+            "key_id": self.key_id,
+            "seed": seed,
+            "layer": layer_name,
+            "kv": int(kv_index),
+            "block_index": int(block_index),
+        }
+        return json.dumps(
+            payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+    def _validate_gcm_meta(self, meta) -> BlockCryptoMeta:
+        if meta is None:
+            raise ValueError("aes_gcm mode requires per-block crypto metadata")
+        if isinstance(meta, dict):
+            meta = BlockCryptoMeta.from_dict(meta)
+        if not isinstance(meta, BlockCryptoMeta):
+            raise ValueError("invalid AES-GCM crypto metadata")
+        if meta.mode != self.mode or meta.alg != GCM_ALG:
+            raise ValueError(
+                f"AES-GCM meta mismatch: mode={meta.mode} alg={meta.alg}")
+        if meta.key_id != self.key_id:
+            raise ValueError(
+                f"AES-GCM key_id mismatch: meta={meta.key_id} "
+                f"current={self.key_id}")
+        return meta
+
+    def _aes_gcm_encode_block(self, tensor: torch.Tensor, seed: str,
+                              layer_name: str, kv_index: int,
+                              block_index: int
+                              ) -> tuple[torch.Tensor, BlockCryptoMeta]:
+        op = self._load_gcm_op()
+        key = self._gcm_key_bytes(seed, layer_name, kv_index)
+        nonce = os.urandom(GCM_NONCE_BYTES)
+        aad = self._gcm_aad(seed, layer_name, kv_index, block_index)
+        cpu_in = tensor.detach().to("cpu").contiguous()
+        cpu_ct, tag = op.encrypt(cpu_in, key, nonce, aad)
+        if not isinstance(cpu_ct, torch.Tensor):
+            raise TypeError("AES-GCM operator encrypt must return a tensor")
+        if not isinstance(tag, (bytes, bytearray)):
+            tag = bytes(tag)
+        meta = BlockCryptoMeta(
+            mode=self.mode, alg=GCM_ALG, key_id=self.key_id,
+            nonce=bytes(nonce), tag=bytes(tag))
+        return cpu_ct.to(device=tensor.device), meta
+
+    def _aes_gcm_decode_block(self, tensor: torch.Tensor, seed: str,
+                              layer_name: str, kv_index: int,
+                              out_dtype: torch.dtype,
+                              meta: BlockCryptoMeta,
+                              block_index: int) -> torch.Tensor:
+        op = self._load_gcm_op()
+        key = self._gcm_key_bytes(seed, layer_name, kv_index)
+        aad = self._gcm_aad(seed, layer_name, kv_index, block_index)
+        cpu_in = tensor.detach().to("cpu").contiguous()
+        cpu_plain = op.decrypt(
+            cpu_in, key, meta.nonce, aad, meta.tag)
+        if not isinstance(cpu_plain, torch.Tensor):
+            raise TypeError("AES-GCM operator decrypt must return a tensor")
+        return cpu_plain.to(device=tensor.device, dtype=out_dtype)
+
+    def _aes_gcm_blocks(self, tensor: torch.Tensor, seeds: list[str],
+                        layer_name: str, kv_index: int
+                        ) -> tuple[torch.Tensor, list[BlockCryptoMeta]]:
+        nblocks = tensor.shape[0]
+        if nblocks == 0:
+            return tensor, []
+        op = self._load_gcm_op()
+        cts = []
+        metas = []
+        for j in range(nblocks):
+            seed = seed_at(seeds, j)
+            key = self._gcm_key_bytes(seed, layer_name, kv_index)
+            nonce = os.urandom(GCM_NONCE_BYTES)
+            aad = self._gcm_aad(seed, layer_name, kv_index, j)
+            cpu_in = tensor[j].detach().to("cpu").contiguous()
+            cpu_ct, tag = op.encrypt(cpu_in, key, nonce, aad)
+            if not isinstance(cpu_ct, torch.Tensor):
+                raise TypeError(
+                    "AES-GCM operator encrypt must return a tensor")
+            if not isinstance(tag, (bytes, bytearray)):
+                tag = bytes(tag)
+            cts.append(cpu_ct)
+            metas.append(BlockCryptoMeta(
+                mode=self.mode, alg=GCM_ALG, key_id=self.key_id,
+                nonce=bytes(nonce), tag=bytes(tag)))
+        out = torch.stack(cts, dim=0).to(
+            device=tensor.device, dtype=tensor.dtype).contiguous()
+        return out, metas
+
+    def _aes_gcm_decode_blocks(self, tensor: torch.Tensor,
+                               seeds: list[str], layer_name: str,
+                               kv_index: int, out_dtype: torch.dtype,
+                               metas) -> torch.Tensor:
+        nblocks = tensor.shape[0]
+        if nblocks == 0:
+            return tensor
+        if metas is None or len(metas) != nblocks:
+            raise ValueError(
+                f"aes_gcm expects {nblocks} block metadata entries, "
+                f"got {None if metas is None else len(metas)}")
+        op = self._load_gcm_op()
+        plains = []
+        for j in range(nblocks):
+            meta = self._validate_gcm_meta(metas[j])
+            seed = seed_at(seeds, j)
+            key = self._gcm_key_bytes(seed, layer_name, kv_index)
+            aad = self._gcm_aad(seed, layer_name, kv_index, j)
+            cpu_in = tensor[j].detach().to("cpu").contiguous()
+            cpu_plain = op.decrypt(cpu_in, key, meta.nonce, aad, meta.tag)
+            if not isinstance(cpu_plain, torch.Tensor):
+                raise TypeError(
+                    "AES-GCM operator decrypt must return a tensor")
+            plains.append(cpu_plain)
+        return torch.stack(plains, dim=0).to(
+            device=tensor.device, dtype=out_dtype).contiguous()
+
+    def encode_with_meta(self, tensor: torch.Tensor, seed: str,
+                         layer_name: str, kv_index: int,
+                         block_index: int = 0
+                         ) -> tuple[torch.Tensor, BlockCryptoMeta | None]:
+        if not self.enabled:
+            return tensor, None
+        if self.mode == "aes_gcm":
+            return self._aes_gcm_encode_block(
+                tensor, seed, layer_name, kv_index, block_index)
+        return self.encode(tensor, seed, layer_name, kv_index), None
+
+    def decode_with_meta(self, tensor: torch.Tensor, seed: str,
+                         layer_name: str, kv_index: int,
+                         out_dtype: torch.dtype | None = None,
+                         meta=None,
+                         block_index: int = 0) -> torch.Tensor:
+        if not self.enabled:
+            return tensor
+        if self.mode == "aes_gcm":
+            meta = self._validate_gcm_meta(meta)
+            if out_dtype is None:
+                out_dtype = tensor.dtype
+            return self._aes_gcm_decode_block(
+                tensor, seed, layer_name, kv_index, out_dtype, meta,
+                block_index)
+        return self.decode(tensor, seed, layer_name, kv_index,
+                           out_dtype=out_dtype)
+
+    def encode_blocks_with_meta(self, tensor: torch.Tensor,
+                                seeds: list[str], layer_name: str,
+                                kv_index: int
+                                ) -> tuple[torch.Tensor, list | None]:
+        if not self.enabled or tensor.shape[0] == 0:
+            return tensor, ([] if self.mode == "aes_gcm" else None)
+        if self.mode == "aes_gcm":
+            return self._aes_gcm_blocks(tensor, seeds, layer_name, kv_index)
+        return self.encode_blocks(
+            tensor, seeds, layer_name, kv_index), None
+
+    def decode_blocks_with_meta(self, tensor: torch.Tensor,
+                                seeds: list[str], layer_name: str,
+                                kv_index: int, out_dtype: torch.dtype,
+                                metas) -> torch.Tensor:
+        if not self.enabled or tensor.shape[0] == 0:
+            return tensor
+        if self.mode == "aes_gcm":
+            return self._aes_gcm_decode_blocks(
+                tensor, seeds, layer_name, kv_index, out_dtype, metas)
+        return self.decode_blocks(
+            tensor, seeds, layer_name, kv_index, out_dtype)
+
     def _check_aes_size(self, tensor: torch.Tensor) -> None:
         nbytes = tensor.numel() * tensor.element_size()
         if nbytes % 2 != 0 or nbytes < 256:
@@ -286,6 +535,8 @@ class KVTransform:
                kv_index: int) -> torch.Tensor:
         if not self.enabled:
             return tensor
+        if self.mode == "aes_gcm":
+            raise ValueError("aes_gcm mode requires encode_with_meta API")
         if self.mode == "xor":
             return self._xor_block(tensor, seed, layer_name, kv_index)
         if self.mode == "orthogonal":
@@ -297,6 +548,8 @@ class KVTransform:
                out_dtype: torch.dtype | None = None) -> torch.Tensor:
         if not self.enabled:
             return tensor
+        if self.mode == "aes_gcm":
+            raise ValueError("aes_gcm mode requires decode_with_meta API")
         if self.mode == "xor":
             return self._xor_block(tensor, seed, layer_name, kv_index)
         if self.mode == "orthogonal":
@@ -326,6 +579,8 @@ class KVTransform:
                       layer_name: str, kv_index: int) -> torch.Tensor:
         if not self.enabled or tensor.shape[0] == 0:
             return tensor
+        if self.mode == "aes_gcm":
+            raise ValueError("aes_gcm mode requires encode_blocks_with_meta API")
         if self.mode == "orthogonal":
             return self._orth_encode(tensor, layer_name, kv_index)
         if self.mode == "xor":
@@ -337,6 +592,8 @@ class KVTransform:
                       out_dtype: torch.dtype) -> torch.Tensor:
         if not self.enabled or tensor.shape[0] == 0:
             return tensor
+        if self.mode == "aes_gcm":
+            raise ValueError("aes_gcm mode requires decode_blocks_with_meta API")
         if self.mode == "orthogonal":
             return self._orth_decode(tensor, layer_name, kv_index, out_dtype)
         if self.mode == "xor":

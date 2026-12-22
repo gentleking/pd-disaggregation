@@ -28,9 +28,10 @@ def bench_mode(mode, key, layers, block_counts, shape, dtype, repeats):
         tokens = list(range(blocks * 128))
         seeds = compute_block_seeds(tokens, 128)
 
-        warm_enc = transform.encode_blocks(data[(names[0], 0)], seeds,
-                                           names[0], 0)
-        transform.decode_blocks(warm_enc, seeds, names[0], 0, dtype)
+        warm_enc, warm_metas = transform.encode_blocks_with_meta(
+            data[(names[0], 0)], seeds, names[0], 0)
+        transform.decode_blocks_with_meta(
+            warm_enc, seeds, names[0], 0, dtype, warm_metas)
         torch.npu.synchronize()
 
         enc_times, dec_times = [], []
@@ -44,11 +45,12 @@ def bench_mode(mode, key, layers, block_counts, shape, dtype, repeats):
                     orig = data[(name, kv)]
                     torch.npu.synchronize()
                     t0 = time.perf_counter()
-                    enc = transform.encode_blocks(orig, seeds, name, kv)
+                    enc, metas = transform.encode_blocks_with_meta(
+                        orig, seeds, name, kv)
                     torch.npu.synchronize()
                     t1 = time.perf_counter()
-                    dec = transform.decode_blocks(enc, seeds, name, kv,
-                                                  dtype)
+                    dec = transform.decode_blocks_with_meta(
+                        enc, seeds, name, kv, dtype, metas)
                     torch.npu.synchronize()
                     t2 = time.perf_counter()
                     te += t1 - t0
@@ -100,7 +102,7 @@ def main():
     ap.add_argument("--layers", type=int, default=28)
     ap.add_argument("--blocks", nargs="+", type=int, default=[6, 16])
     ap.add_argument("--modes", nargs="+",
-                    default=["xor", "orthogonal", "aes_ctr"])
+                    default=["xor", "orthogonal", "aes_ctr", "aes_gcm"])
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--output", required=True)
     args = ap.parse_args()

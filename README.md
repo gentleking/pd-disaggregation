@@ -8,7 +8,7 @@
 |---|---|---|
 | **自定义 HCCL connector（方案 A）** | ✅ **跑通** | 标准 HCCL P2P 传输 KV，1P1D 验证通过；见 `docs/01_方案架构.md` |
 | **CPU DRAM 前缀缓存（producer）** | ✅ **跑通** | 完整 prompt block 的 KV 缓存到 CPU DRAM，命中跳过 prefill 重算；见 `docs/01_方案架构.md` |
-| **KV Cache 混淆/加密（connector 层，与 host cache 联动）** | ✅ **跑通** | `xor` / `orthogonal` / `aes_ctr` 三方案均可逆、输出 token 级一致；见 `docs/01_方案架构.md` |
+| **KV Cache 混淆/加密（connector 层，与 host cache 联动）** | ✅ **跑通** | `xor` / `orthogonal` / `aes_ctr` / `aes_gcm` 四方案均可逆、输出 token 级一致；见 `docs/01_方案架构.md` |
 | LMCache-Ascend 官方 hccl 通道 | ❌ 环境限制 | 依赖设备 RoCE，本容器驱动无 RDMA 组件 |
 | Mooncake 官方方案（方案 B） | ❌ 环境限制 | 依赖驱动 ADXL / llm_datadist 库，根因见 `docs/01_方案架构.md` |
 
@@ -16,7 +16,7 @@
 
 | 文档 | 内容 |
 |---|---|
-| [`docs/01_方案架构.md`](docs/01_方案架构.md) | 技术原理、方案选型与不可行路径、总体架构图与时序、host cache、KV 加解密/混淆三方案设计、功能/性能验证结果、问题与扩展方向 |
+| [`docs/01_方案架构.md`](docs/01_方案架构.md) | 技术原理、方案选型与不可行路径、总体架构图与时序、host cache、KV 加解密/混淆四方案设计、功能/性能验证结果、问题与扩展方向 |
 | [`docs/02_工程实现.md`](docs/02_工程实现.md) | 当前环境与软件栈版本、安装/编译方式、代码结构与实现细节、配置启动、验证测试命令、故障排查与历史版本参考 |
 
 ## 快速开始
@@ -44,11 +44,14 @@ curl -s http://127.0.0.1:9100/v1/completions \
 ## KV 加解密/混淆（可选）
 
 ```bash
-export KV_CRYPTO_MODE=xor          # none | xor | orthogonal | aes_ctr
+export KV_CRYPTO_MODE=aes_gcm      # none | xor | orthogonal | aes_ctr | aes_gcm
 export KV_CRYPTO_KEY=<hex key>     # 至少 16 字节（32 hex 字符），勿提交真实密钥
+# export KV_CRYPTO_KEY_ID=<可选 key_id>；不设置时由主密钥派生
 bash scripts/launch_prefill_hccl.sh
 bash scripts/launch_decode_hccl.sh
 ```
+
+`aes_gcm` 当前使用 CPU 算子包 `cpu_aes_gcm_operator`（AES-128-GCM，nonce/tag/AAD 元数据经 META 传递并随 host cache 保存），后续可替换为同接口 NPU 算子。
 
 host cache 在 crypto 模式下保存密文/混淆结果，命中时先逆变换再注入；设计、修改与测试结果见 `docs/01_方案架构.md` 与 `docs/02_工程实现.md`。
 
@@ -59,9 +62,10 @@ pd-disaggregation/
 ├── env.sh
 ├── AGENTS.md
 ├── README.md
+├── cpu_aes_gcm_operator/          # CPU AES-GCM 算子（后续可替换 NPU 算子）
 ├── pd_hccl_connector/             # HcclPDConnector / engine / host cache / kv_transform
 ├── scripts/                       # 启动脚本、代理、测试与基准脚本
-├── benchmarks/kv_crypto/          # 基线/三方案/微基准原始数据
+├── benchmarks/kv_crypto/          # 基线/四方案/微基准原始数据
 ├── configs/lmcache/               # 历史 LMCache 配置
 ├── third_party_libs/              # 历史 Mooncake 导入兜底库
 └── docs/

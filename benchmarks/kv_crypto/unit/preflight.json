@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-18 09:36:19",
+  "timestamp": "2026-12-22 13:05:39",
   "torch": "2.9.0+cpu",
   "shape": [
     128,
@@ -24,6 +24,22 @@
     "bytes": 131072,
     "matches_pycryptodome": true
   },
+  "cpu_gcm_operator": {
+    "ok": true,
+    "nist_vector_ok": true,
+    "cryptography_golden_ok": true,
+    "ciphertext_hex": "0388dace60b6a392f328c2b971b2fe78",
+    "tag_hex": "ab6e47d42cec13bdf53a67b21257bddf",
+    "tamper_checks": {
+      "bad_tag": true,
+      "bad_nonce": true,
+      "bad_aad": true,
+      "bad_cipher": true,
+      "bad_key": true
+    },
+    "batch_ok": true,
+    "dtype_preserved": "torch.bfloat16"
+  },
   "modes": [
     {
       "mode": "xor",
@@ -35,8 +51,9 @@
       ],
       "dtype": "torch.bfloat16",
       "encoded_dtype": "torch.bfloat16",
-      "encode_s": 0.006,
-      "decode_s": 0.0289,
+      "has_meta": false,
+      "encode_s": 0.0062,
+      "decode_s": 0.0025,
       "exact": true,
       "max_abs_err": 0.0,
       "changed_from_plain": true,
@@ -44,6 +61,8 @@
       "block_max_abs_err": 0.0,
       "host_cache_ciphertext_changed": true,
       "host_cache_roundtrip_ok": true,
+      "tamper_rejected": null,
+      "wrong_key_rejected": null,
       "ok": true
     },
     {
@@ -56,8 +75,9 @@
       ],
       "dtype": "torch.bfloat16",
       "encoded_dtype": "torch.float32",
-      "encode_s": 0.0305,
-      "decode_s": 0.0671,
+      "has_meta": false,
+      "encode_s": 0.0283,
+      "decode_s": 0.0631,
       "exact": false,
       "max_abs_err": 1.9073486328125e-06,
       "changed_from_plain": true,
@@ -65,6 +85,8 @@
       "block_max_abs_err": 1.9073486328125e-06,
       "host_cache_ciphertext_changed": true,
       "host_cache_roundtrip_ok": true,
+      "tamper_rejected": null,
+      "wrong_key_rejected": null,
       "ok": true
     },
     {
@@ -77,8 +99,9 @@
       ],
       "dtype": "torch.bfloat16",
       "encoded_dtype": "torch.bfloat16",
-      "encode_s": 0.002,
-      "decode_s": 0.0017,
+      "has_meta": false,
+      "encode_s": 0.0018,
+      "decode_s": 0.0016,
       "exact": true,
       "max_abs_err": 0.0,
       "changed_from_plain": true,
@@ -86,6 +109,32 @@
       "block_max_abs_err": 0.0,
       "host_cache_ciphertext_changed": true,
       "host_cache_roundtrip_ok": true,
+      "tamper_rejected": null,
+      "wrong_key_rejected": null,
+      "ok": true
+    },
+    {
+      "mode": "aes_gcm",
+      "blocks": 6,
+      "shape": [
+        128,
+        4,
+        128
+      ],
+      "dtype": "torch.bfloat16",
+      "encoded_dtype": "torch.bfloat16",
+      "has_meta": true,
+      "encode_s": 0.005,
+      "decode_s": 0.0045,
+      "exact": true,
+      "max_abs_err": 0.0,
+      "changed_from_plain": true,
+      "block_roundtrip_ok": true,
+      "block_max_abs_err": 0.0,
+      "host_cache_ciphertext_changed": true,
+      "host_cache_roundtrip_ok": true,
+      "tamper_rejected": true,
+      "wrong_key_rejected": true,
       "ok": true
     }
   ],

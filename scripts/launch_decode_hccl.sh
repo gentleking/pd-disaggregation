@@ -15,7 +15,8 @@ export VLLM_WORKER_MULTIPROC_METHOD=spawn
 export VLLM_DISABLE_REQUEST_ID_RANDOMIZATION=1
 
 CRYPTO_MODE="${KV_CRYPTO_MODE:-none}"
-KVCONFIG='{"kv_connector":"HcclPDConnector","kv_role":"kv_consumer","kv_ip":"0.0.0.0","kv_port":"14580","kv_connector_module_path":"pd_hccl_connector.hccl_pd_connector","kv_connector_extra_config":{"peer_host":"127.0.0.1","peer_port":"14579","crypto_mode":"'"$CRYPTO_MODE"'"}}'
+CRYPTO_KEY_ID="${KV_CRYPTO_KEY_ID:-}"
+KVCONFIG='{"kv_connector":"HcclPDConnector","kv_role":"kv_consumer","kv_ip":"0.0.0.0","kv_port":"14580","kv_connector_module_path":"pd_hccl_connector.hccl_pd_connector","kv_connector_extra_config":{"peer_host":"127.0.0.1","peer_port":"14579","crypto_mode":"'"$CRYPTO_MODE"'","crypto_key_id":"'"$CRYPTO_KEY_ID"'"}}'
 
 python -m vllm.entrypoints.openai.api_server \
   --host 0.0.0.0 \
