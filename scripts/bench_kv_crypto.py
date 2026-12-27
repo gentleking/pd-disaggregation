@@ -39,10 +39,11 @@ def make_prompt(tok, n_tokens, variant):
     return text, len(ids2)
 
 
-async def stream_completion(session, url, payload, timeout):
+async def stream_completion(session, url, payload, timeout, tokenizer=None):
     t0 = time.perf_counter()
     first = None
     chunks = []
+    chunk_count = 0
     usage = None
     async with session.post(url, json=payload) as resp:
         if resp.status != 200:
@@ -65,14 +66,29 @@ async def stream_completion(session, url, payload, timeout):
                     if first is None:
                         first = time.perf_counter() - t0
                     chunks.append(text)
+                    chunk_count += 1
     total = time.perf_counter() - t0
     if first is None:
         first = total
+    output = "".join(chunks)
+    completion_tokens = None
+    if usage and usage.get("completion_tokens") is not None:
+        completion_tokens = int(usage["completion_tokens"])
+    elif tokenizer is not None:
+        completion_tokens = len(
+            tokenizer.encode(output, add_special_tokens=False))
+    else:
+        completion_tokens = chunk_count
+    gen_time = max(total - first, 1e-9)
     return {
         "ttft_s": round(first, 4),
         "total_s": round(total, 4),
-        "output": "".join(chunks),
+        "output": output,
         "usage": usage,
+        "completion_tokens": int(completion_tokens),
+        "chunk_count": chunk_count,
+        "overall_tok_s": round(completion_tokens / total, 4),
+        "generation_tok_s": round(completion_tokens / gen_time, 4),
     }
 
 
@@ -110,8 +126,10 @@ async def run(args):
                 "max_tokens": 8,
                 "temperature": 0,
                 "stream": True,
+                "stream_options": {"include_usage": True},
             }
-            result["warmup"] = await stream_completion(session, url, payload, args.timeout)
+            result["warmup"] = await stream_completion(
+                session, url, payload, args.timeout, tok)
 
         for p in prompts:
             for kind in ("cold", "warm"):
@@ -121,18 +139,23 @@ async def run(args):
                     "max_tokens": args.max_tokens,
                     "temperature": 0,
                     "stream": True,
+                    "stream_options": {"include_usage": True},
                 }
-                r = await stream_completion(session, url, payload, args.timeout)
+                r = await stream_completion(
+                    session, url, payload, args.timeout, tok)
                 r.update({
                     "variant": p["variant"],
                     "kind": kind,
                     "prompt_tokens": p["tokens"],
                     "prompt": p["prompt"],
+                    "prompt_tok_s": round(p["tokens"] / max(r["ttft_s"], 1e-9), 4),
                 })
                 result["requests"].append(r)
                 print(
                     f"[{args.label}] variant={p['variant']} {kind} "
                     f"ttft={r['ttft_s']:.3f}s total={r['total_s']:.3f}s "
+                    f"comp_tok={r['completion_tokens']} "
+                    f"tok/s={r['overall_tok_s']:.2f} "
                     f"usage={r['usage']}",
                     flush=True,
                 )
@@ -145,6 +168,14 @@ async def run(args):
                 "total_median_s": round(statistics.median(r["total_s"] for r in rows), 4),
                 "ttft_mean_s": round(statistics.mean(r["ttft_s"] for r in rows), 4),
                 "total_mean_s": round(statistics.mean(r["total_s"] for r in rows), 4),
+                "completion_tokens_median": statistics.median(
+                    r["completion_tokens"] for r in rows),
+                "overall_tok_s_median": round(statistics.median(
+                    r["overall_tok_s"] for r in rows), 4),
+                "generation_tok_s_median": round(statistics.median(
+                    r["generation_tok_s"] for r in rows), 4),
+                "prompt_tok_s_median": round(statistics.median(
+                    r["prompt_tok_s"] for r in rows), 4),
             }
     cold_outputs = [r["output"] for r in result["requests"] if r["kind"] == "cold"]
     warm_outputs = [r["output"] for r in result["requests"] if r["kind"] == "warm"]

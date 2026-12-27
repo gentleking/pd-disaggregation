@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="560" viewBox="0 0 1160 560">
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#444"/></marker></defs>
+<rect width="1160" height="560" fill="#FFFFFF"/>
+<text x="580.0" y="24.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">重复前缀 host cache（660 tokens）：输出 tok/s</text>
+<rect x="72.0" y="39.0" width="12.0" height="12.0" rx="2" fill="#4C78A8" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="89.0" y="49.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">cold overall tok/s</text>
+<rect x="215.4" y="39.0" width="12.0" height="12.0" rx="2" fill="#72B7B2" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="232.4" y="49.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">warm overall tok/s</text>
+<rect x="358.8" y="39.0" width="12.0" height="12.0" rx="2" fill="#F58518" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="375.8" y="49.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">cold generation tok/s</text>
+<rect x="521.1" y="39.0" width="12.0" height="12.0" rx="2" fill="#E45756" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="538.1" y="49.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">warm generation tok/s</text>
+<line x1="72.0" y1="498.0" x2="1142.0" y2="498.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="502.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">0</text>
+<line x1="72.0" y1="415.2" x2="1142.0" y2="415.2" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="419.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">5</text>
+<line x1="72.0" y1="332.4" x2="1142.0" y2="332.4" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="336.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">10</text>
+<line x1="72.0" y1="249.6" x2="1142.0" y2="249.6" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="253.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">15</text>
+<line x1="72.0" y1="166.8" x2="1142.0" y2="166.8" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="170.8" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">20</text>
+<line x1="72.0" y1="84.0" x2="1142.0" y2="84.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="88.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">25</text>
+<line x1="72.0" y1="498.0" x2="1142.0" y2="498.0" stroke="#555" stroke-width="1.2"/>
+<line x1="72.0" y1="84.0" x2="72.0" y2="498.0" stroke="#555" stroke-width="1.2"/>
+<text x="20.0" y="291.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal" transform="rotate(-90 20 291.0)">输出 token 吞吐 (tok/s)</text>
+<rect x="103.0" y="238.2" width="36.5" height="259.8" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="141.5" y="247.8" width="36.5" height="250.2" rx="1" fill="#72B7B2" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="180.0" y="164.6" width="36.5" height="333.4" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="218.5" y="164.4" width="36.5" height="333.6" rx="1" fill="#E45756" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="179.0" y="516.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">baseline</text>
+<rect x="317.0" y="247.1" width="36.5" height="250.9" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="355.5" y="266.6" width="36.5" height="231.4" rx="1" fill="#72B7B2" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="394.0" y="160.6" width="36.5" height="337.4" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="432.5" y="157.5" width="36.5" height="340.5" rx="1" fill="#E45756" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="393.0" y="516.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">xor</text>
+<rect x="531.0" y="232.9" width="36.5" height="265.1" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="569.5" y="252.1" width="36.5" height="245.9" rx="1" fill="#72B7B2" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="608.0" y="149.2" width="36.5" height="348.8" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="646.5" y="150.6" width="36.5" height="347.4" rx="1" fill="#E45756" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="607.0" y="516.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">orthogonal</text>
+<rect x="745.0" y="259.2" width="36.5" height="238.8" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="783.5" y="277.0" width="36.5" height="221.0" rx="1" fill="#72B7B2" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="822.0" y="151.8" width="36.5" height="346.2" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="860.5" y="148.9" width="36.5" height="349.1" rx="1" fill="#E45756" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="821.0" y="516.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">aes_ctr</text>
+<rect x="959.0" y="314.5" width="36.5" height="183.5" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="997.5" y="332.1" width="36.5" height="165.9" rx="1" fill="#72B7B2" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="1036.0" y="171.2" width="36.5" height="326.8" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="1074.5" y="157.6" width="36.5" height="340.4" rx="1" fill="#E45756" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="1035.0" y="516.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">aes_gcm</text>
+</svg>

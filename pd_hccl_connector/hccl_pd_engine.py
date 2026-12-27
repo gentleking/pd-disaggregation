@@ -22,6 +22,8 @@ import zmq
 from vllm.logger import init_logger
 from vllm.utils.network_utils import get_ip
 
+from pd_hccl_connector.perf_metrics import record_perf
+
 logger = init_logger(__name__)
 logger.setLevel("INFO")  # 非 vllm 模块默认被 root(WARNING) 过滤
 
@@ -257,9 +259,16 @@ class HcclPDEngine:
             if ack.get("type") != "ACK":
                 raise RuntimeError(f"Unexpected ack: {ack}")
             stream = ctypes.c_void_p(torch.npu.current_stream().npu_stream)
+            t0 = time.perf_counter()
             self.hccl.send(tensor.data_ptr(), numel, dtype, 1, self.comm,
                            stream)
             torch.npu.synchronize()
+            send_dt = time.perf_counter() - t0
+            send_bytes = tensor.numel() * tensor.element_size()
+            record_perf(
+                "hccl_send", send_bytes, send_dt,
+                role="producer", request_id=request_id, layer=layer_name,
+                shape=list(tensor.shape), dtype=str(tensor.dtype))
             self._finished_send.add(request_id)
             print(f"[PD-HCCL] producer SENT numel={numel} dtype={dtype} "
                   f"req={request_id[:12]} layer={layer_name}", flush=True)
@@ -286,9 +295,16 @@ class HcclPDEngine:
             dtype = getattr(torch, dtype_name)
             tensor = torch.empty(meta["shape"], dtype=dtype, device="npu")
             stream = ctypes.c_void_p(torch.npu.current_stream().npu_stream)
+            t0 = time.perf_counter()
             self.hccl.recv(tensor.data_ptr(), meta["numel"],
                            meta["hccl_dtype"], 0, self.comm, stream)
             torch.npu.synchronize()
+            recv_dt = time.perf_counter() - t0
+            recv_bytes = tensor.numel() * tensor.element_size()
+            record_perf(
+                "hccl_recv", recv_bytes, recv_dt,
+                role="consumer", request_id=meta["request_id"],
+                layer=meta["layer"], shape=meta["shape"], dtype=meta["dtype"])
             key = meta["request_id"] + "#" + meta["layer"]
             with self._recv_store_cv:
                 self._recv_store[key] = tensor

@@ -5,9 +5,12 @@ import json
 import os
 import sys
 import threading
+import time
 from dataclasses import dataclass
 
 import torch
+
+from pd_hccl_connector.perf_metrics import record_perf
 
 
 VALID_MODES = ("none", "xor", "orthogonal", "aes_ctr", "aes_gcm")
@@ -435,54 +438,101 @@ class KVTransform:
 
     def encode_with_meta(self, tensor: torch.Tensor, seed: str,
                          layer_name: str, kv_index: int,
-                         block_index: int = 0
+                         block_index: int = 0,
+                         request_id: str = ""
                          ) -> tuple[torch.Tensor, BlockCryptoMeta | None]:
         if not self.enabled:
             return tensor, None
+        t0 = time.perf_counter()
         if self.mode == "aes_gcm":
-            return self._aes_gcm_encode_block(
+            out, meta = self._aes_gcm_encode_block(
                 tensor, seed, layer_name, kv_index, block_index)
-        return self.encode(tensor, seed, layer_name, kv_index), None
+        else:
+            out, meta = self.encode(
+                tensor, seed, layer_name, kv_index), None
+        dt = time.perf_counter() - t0
+        in_bytes = tensor.numel() * tensor.element_size()
+        out_bytes = out.numel() * out.element_size()
+        record_perf(
+            "transform_encode", out_bytes, dt, mode=self.mode,
+            request_id=request_id, layer=layer_name, kv_index=kv_index,
+            nblocks=1, input_bytes=in_bytes, output_bytes=out_bytes)
+        return out, meta
 
     def decode_with_meta(self, tensor: torch.Tensor, seed: str,
                          layer_name: str, kv_index: int,
                          out_dtype: torch.dtype | None = None,
                          meta=None,
-                         block_index: int = 0) -> torch.Tensor:
+                         block_index: int = 0,
+                         request_id: str = "") -> torch.Tensor:
         if not self.enabled:
             return tensor
+        t0 = time.perf_counter()
         if self.mode == "aes_gcm":
             meta = self._validate_gcm_meta(meta)
             if out_dtype is None:
                 out_dtype = tensor.dtype
-            return self._aes_gcm_decode_block(
+            out = self._aes_gcm_decode_block(
                 tensor, seed, layer_name, kv_index, out_dtype, meta,
                 block_index)
-        return self.decode(tensor, seed, layer_name, kv_index,
-                           out_dtype=out_dtype)
+        else:
+            out = self.decode(tensor, seed, layer_name, kv_index,
+                              out_dtype=out_dtype)
+        dt = time.perf_counter() - t0
+        in_bytes = tensor.numel() * tensor.element_size()
+        out_bytes = out.numel() * out.element_size()
+        record_perf(
+            "transform_decode", in_bytes, dt, mode=self.mode,
+            request_id=request_id, layer=layer_name, kv_index=kv_index,
+            nblocks=1, input_bytes=in_bytes, output_bytes=out_bytes)
+        return out
 
     def encode_blocks_with_meta(self, tensor: torch.Tensor,
                                 seeds: list[str], layer_name: str,
-                                kv_index: int
+                                kv_index: int, request_id: str = ""
                                 ) -> tuple[torch.Tensor, list | None]:
         if not self.enabled or tensor.shape[0] == 0:
             return tensor, ([] if self.mode == "aes_gcm" else None)
+        t0 = time.perf_counter()
         if self.mode == "aes_gcm":
-            return self._aes_gcm_blocks(tensor, seeds, layer_name, kv_index)
-        return self.encode_blocks(
-            tensor, seeds, layer_name, kv_index), None
+            out, metas = self._aes_gcm_blocks(
+                tensor, seeds, layer_name, kv_index)
+        else:
+            out, metas = self.encode_blocks(
+                tensor, seeds, layer_name, kv_index), None
+        dt = time.perf_counter() - t0
+        in_bytes = tensor.numel() * tensor.element_size()
+        out_bytes = out.numel() * out.element_size()
+        record_perf(
+            "transform_encode", out_bytes, dt, mode=self.mode,
+            request_id=request_id, layer=layer_name, kv_index=kv_index,
+            nblocks=tensor.shape[0], input_bytes=in_bytes,
+            output_bytes=out_bytes)
+        return out, metas
 
     def decode_blocks_with_meta(self, tensor: torch.Tensor,
                                 seeds: list[str], layer_name: str,
                                 kv_index: int, out_dtype: torch.dtype,
-                                metas) -> torch.Tensor:
+                                metas, request_id: str = ""
+                                ) -> torch.Tensor:
         if not self.enabled or tensor.shape[0] == 0:
             return tensor
+        t0 = time.perf_counter()
         if self.mode == "aes_gcm":
-            return self._aes_gcm_decode_blocks(
+            out = self._aes_gcm_decode_blocks(
                 tensor, seeds, layer_name, kv_index, out_dtype, metas)
-        return self.decode_blocks(
-            tensor, seeds, layer_name, kv_index, out_dtype)
+        else:
+            out = self.decode_blocks(
+                tensor, seeds, layer_name, kv_index, out_dtype)
+        dt = time.perf_counter() - t0
+        in_bytes = tensor.numel() * tensor.element_size()
+        out_bytes = out.numel() * out.element_size()
+        record_perf(
+            "transform_decode", in_bytes, dt, mode=self.mode,
+            request_id=request_id, layer=layer_name, kv_index=kv_index,
+            nblocks=tensor.shape[0], input_bytes=in_bytes,
+            output_bytes=out_bytes)
+        return out
 
     def _check_aes_size(self, tensor: torch.Tensor) -> None:
         nbytes = tensor.numel() * tensor.element_size()

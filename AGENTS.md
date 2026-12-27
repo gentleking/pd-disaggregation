@@ -6,8 +6,8 @@ cache。官方 LMCache-Ascend hccl 通道 / Mooncake-NPU 在本环境**不可用
 `launch_prefill.sh`/`launch_decode.sh`/`launch_proxy.sh` 复现。
 
 ## 当前容器实测环境
-- 硬件：逻辑 `ASCEND_RT_VISIBLE_DEVICES=0/1`；可见物理卡以 `npu-smi info` 为准（当前实例为 NPU1/NPU6，
-  早期记录为 NPU1/NPU5）；`npu-smi info -t topo` 显示二者为 **SYS(PCIe)** 而非 HCCS，但标准 HCCL P2P
+- 硬件：逻辑 `ASCEND_RT_VISIBLE_DEVICES=0/1`；可见物理卡以现场 `npu-smi info` 为准（不同实例曾见
+  NPU1/NPU6、NPU2/NPU5 等）；`npu-smi info -t topo` 显示为 **SYS(PCIe)** 而非 HCCS，但标准 HCCL P2P
   实测可用（`hccl_p2p_test.py` 通过）。
 - `torch 2.9.0+cpu` / `torch_npu 2.9.0` / `vllm 0.19.1` / `vllm-ascend 0.19.1rc1`（editable 在
   `/vllm-workspace/`）/ `numpy 1.26.4` / CANN 8.5.1；完整环境与安装见 `docs/02_工程实现.md`。
@@ -99,7 +99,8 @@ grep 'PD-TRANSFER.*consumer loaded' logs/decode.log | tail   # 应显示 layers=
   `META["crypto"]` 传递并随 host cache 保存；master key 假设握手后已确认，握手/防重放/轮换尚未实现。
   解密校验 tag/AAD/key_id 失败会拒绝注入；CPU 路径吞吐约 165 MiB/s，20xx 输入 TTFT 明显增加。
 - 测试脚本：`scripts/test_kv_transform.py`、`scripts/bench_kv_transform.py`、`scripts/bench_kv_crypto.py`；
-  原始结果在 `benchmarks/kv_crypto/`；设计、性能结果与安全边界见 `docs/01_方案架构.md` 第 6 节。
+  原始结果在 `benchmarks/kv_crypto/`；`scripts/build_kv_crypto_metrics.py` 生成 `metrics.json`/`stage_metrics.json`，
+  `scripts/generate_docs_charts.py` 生成 `docs/figures/kv_crypto/*.svg`；设计、性能结果与安全边界见 `docs/01_方案架构.md` 第 6 节。
 
 ## 约束
 - `numpy` 必须 `1.26.4`；2.x 会让 CANN torchair/AOE 报 `np.float_` / `GEInitialize failed`。

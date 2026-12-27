@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520">
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#444"/></marker></defs>
+<rect width="1000" height="520" fill="#FFFFFF"/>
+<text x="500.0" y="24.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">vllm bench serve（输入 2048 tokens）：TTFT / TPOT</text>
+<rect x="72.0" y="39.0" width="12.0" height="12.0" rx="2" fill="#4C78A8" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="89.0" y="49.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">Mean TTFT (ms)</text>
+<rect x="190.2" y="39.0" width="12.0" height="12.0" rx="2" fill="#F58518" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="207.2" y="49.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">P99 TTFT (ms)</text>
+<rect x="302.1" y="39.0" width="12.0" height="12.0" rx="2" fill="#54A24B" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="319.1" y="49.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">Mean TPOT (ms)</text>
+<line x1="72.0" y1="458.0" x2="982.0" y2="458.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="462.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">0</text>
+<line x1="72.0" y1="364.5" x2="982.0" y2="364.5" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="368.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">2000</text>
+<line x1="72.0" y1="271.0" x2="982.0" y2="271.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="275.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">4000</text>
+<line x1="72.0" y1="177.5" x2="982.0" y2="177.5" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="181.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">6000</text>
+<line x1="72.0" y1="84.0" x2="982.0" y2="84.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="88.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">8000</text>
+<line x1="72.0" y1="458.0" x2="982.0" y2="458.0" stroke="#555" stroke-width="1.2"/>
+<line x1="72.0" y1="84.0" x2="72.0" y2="458.0" stroke="#555" stroke-width="1.2"/>
+<text x="20.0" y="271.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal" transform="rotate(-90 20 271.0)">时间 (ms)</text>
+<rect x="98.5" y="425.5" width="41.7" height="32.5" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="142.2" y="424.8" width="41.7" height="33.2" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="185.8" y="455.5" width="41.7" height="2.5" rx="1" fill="#54A24B" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="163.0" y="476.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">baseline</text>
+<rect x="280.5" y="380.3" width="41.7" height="77.7" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="324.2" y="375.1" width="41.7" height="82.9" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="367.8" y="455.5" width="41.7" height="2.5" rx="1" fill="#54A24B" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="345.0" y="476.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">xor</text>
+<rect x="462.5" y="382.9" width="41.7" height="75.1" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="506.2" y="377.1" width="41.7" height="80.9" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="549.8" y="455.4" width="41.7" height="2.6" rx="1" fill="#54A24B" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="527.0" y="476.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">orthogonal</text>
+<rect x="644.5" y="337.5" width="41.7" height="120.5" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="688.2" y="332.9" width="41.7" height="125.1" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="731.8" y="455.4" width="41.7" height="2.6" rx="1" fill="#54A24B" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="709.0" y="476.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">aes_ctr</text>
+<rect x="826.5" y="183.0" width="41.7" height="275.0" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="870.2" y="169.3" width="41.7" height="288.7" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="913.8" y="455.4" width="41.7" height="2.6" rx="1" fill="#54A24B" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="891.0" y="476.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">aes_gcm</text>
+</svg>

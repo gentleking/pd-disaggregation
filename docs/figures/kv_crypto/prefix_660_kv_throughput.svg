@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="560" viewBox="0 0 1160 560">
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#444"/></marker></defs>
+<rect width="1160" height="560" fill="#FFFFFF"/>
+<text x="580.0" y="24.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">重复前缀 host cache（660 tokens）：有效 KV 字节吞吐</text>
+<rect x="72.0" y="39.0" width="12.0" height="12.0" rx="2" fill="#4C78A8" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="89.0" y="49.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">cold KV@TTFT (MiB/s)</text>
+<rect x="228.0" y="39.0" width="12.0" height="12.0" rx="2" fill="#72B7B2" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="245.0" y="49.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">warm KV@TTFT (MiB/s)</text>
+<rect x="384.0" y="39.0" width="12.0" height="12.0" rx="2" fill="#F58518" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="401.0" y="49.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">cold KV@total (MiB/s)</text>
+<rect x="546.3" y="39.0" width="12.0" height="12.0" rx="2" fill="#E45756" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="563.3" y="49.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">warm KV@total (MiB/s)</text>
+<line x1="72.0" y1="498.0" x2="1142.0" y2="498.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="502.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">0</text>
+<line x1="72.0" y1="360.0" x2="1142.0" y2="360.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="364.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">100</text>
+<line x1="72.0" y1="222.0" x2="1142.0" y2="222.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="226.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">200</text>
+<line x1="72.0" y1="84.0" x2="1142.0" y2="84.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="64.0" y="88.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">300</text>
+<line x1="72.0" y1="498.0" x2="1142.0" y2="498.0" stroke="#555" stroke-width="1.2"/>
+<line x1="72.0" y1="84.0" x2="72.0" y2="498.0" stroke="#555" stroke-width="1.2"/>
+<text x="20.0" y="291.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal" transform="rotate(-90 20 291.0)">有效 KV 吞吐 (MiB/s)</text>
+<rect x="103.0" y="326.3" width="36.5" height="171.7" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="141.5" y="352.1" width="36.5" height="145.9" rx="1" fill="#72B7B2" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="180.0" y="460.1" width="36.5" height="37.9" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="218.5" y="461.5" width="36.5" height="36.5" rx="1" fill="#E45756" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="179.0" y="516.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">baseline</text>
+<rect x="317.0" y="350.3" width="36.5" height="147.7" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="355.5" y="391.8" width="36.5" height="106.2" rx="1" fill="#72B7B2" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="394.0" y="461.4" width="36.5" height="36.6" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="432.5" y="464.2" width="36.5" height="33.8" rx="1" fill="#E45756" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="393.0" y="516.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">xor</text>
+<rect x="531.0" y="176.0" width="36.5" height="322.0" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="569.5" y="253.4" width="36.5" height="244.6" rx="1" fill="#72B7B2" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="608.0" y="420.7" width="36.5" height="77.3" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="646.5" y="426.3" width="36.5" height="71.7" rx="1" fill="#E45756" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="607.0" y="516.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">orthogonal</text>
+<rect x="745.0" y="385.4" width="36.5" height="112.6" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="783.5" y="410.1" width="36.5" height="87.9" rx="1" fill="#72B7B2" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="822.0" y="463.2" width="36.5" height="34.8" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="860.5" y="465.8" width="36.5" height="32.2" rx="1" fill="#E45756" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="821.0" y="516.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">aes_ctr</text>
+<rect x="959.0" y="437.2" width="36.5" height="60.8" rx="1" fill="#4C78A8" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="997.5" y="451.0" width="36.5" height="47.0" rx="1" fill="#72B7B2" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="1036.0" y="471.2" width="36.5" height="26.8" rx="1" fill="#F58518" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<rect x="1074.5" y="473.8" width="36.5" height="24.2" rx="1" fill="#E45756" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="0.5"/>
+<text x="1035.0" y="516.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">aes_gcm</text>
+</svg>

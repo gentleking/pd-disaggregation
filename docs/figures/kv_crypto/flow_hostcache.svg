@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="650" viewBox="0 0 1240 650">
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#444"/></marker></defs>
+<rect width="1240" height="650" fill="#FFFFFF"/>
+<text x="620.0" y="30.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#222" text-anchor="middle" font-weight="bold">CPU DRAM 前缀缓存（producer 侧）流程</text>
+<rect x="60.0" y="80.0" width="360.0" height="120.0" rx="10" fill="#EEF3FA" fill-opacity="1" stroke="#4C78A8" stroke-width="1.8"/>
+<text x="240.0" y="104.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">请求到达 producer</text>
+<text x="72.0" y="126.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">prompt_token_ids → compute_block_hashes()</text>
+<text x="72.0" y="144.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">链式 SHA-256，block_size=128</text>
+<text x="72.0" y="162.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">至少保留 1 block 参与计算</text>
+<rect x="520.0" y="80.0" width="300.0" height="120.0" rx="10" fill="#FFF9ED" fill-opacity="1" stroke="#F58518" stroke-width="1.8"/>
+<text x="670.0" y="104.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">HostKVCache（CPU DRAM）</text>
+<text x="532.0" y="126.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">OrderedDict + LRU（默认 100GB）</text>
+<text x="532.0" y="144.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">按 block_hash 存每层 k/v (+crypto meta)</text>
+<text x="532.0" y="162.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">模块级单例：scheduler/worker 同进程共享</text>
+<rect x="900.0" y="80.0" width="280.0" height="120.0" rx="10" fill="#F4FBF4" fill-opacity="1" stroke="#54A24B" stroke-width="1.8"/>
+<text x="1040.0" y="104.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">命中判定</text>
+<text x="912.0" y="126.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">整段前缀连续命中 block 数 n</text>
+<text x="912.0" y="144.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">n = min(命中数, (len-1)//128)</text>
+<text x="912.0" y="162.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">返回 n*128 个 external tokens</text>
+<rect x="60.0" y="290.0" width="360.0" height="150.0" rx="10" fill="#F4FBF4" fill-opacity="1" stroke="#54A24B" stroke-width="1.8"/>
+<text x="240.0" y="314.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">cache 命中（warm）</text>
+<text x="72.0" y="336.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">start_load_kv → _load_prefix_from_host_cache</text>
+<text x="72.0" y="354.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">取 CPU 密文/混淆结果 + meta</text>
+<text x="72.0" y="372.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">GCM：CPU 解密校验 tag/AAD；其余：确定性逆变换</text>
+<text x="72.0" y="390.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">H2D 注入 producer KV buffer（明文）</text>
+<rect x="520.0" y="290.0" width="300.0" height="150.0" rx="10" fill="#F3F8FF" fill-opacity="1" stroke="#4C78A8" stroke-width="1.8"/>
+<text x="670.0" y="314.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">forward 计算剩余 token</text>
+<text x="532.0" y="336.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">只计算未命中的 suffix</text>
+<text x="532.0" y="354.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">save_kv_layer extract 请求 block 张量</text>
+<text x="532.0" y="372.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">encode：逐 block 变换（GCM 新 nonce/tag）</text>
+<rect x="900.0" y="290.0" width="280.0" height="150.0" rx="10" fill="#FCF4FF" fill-opacity="1" stroke="#B279A2" stroke-width="1.8"/>
+<text x="1040.0" y="314.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">发送 &amp; 写缓存</text>
+<text x="912.0" y="336.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">HCCL send_tensor(encoded + crypto meta)</text>
+<text x="912.0" y="354.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">host_cache.put_layer(block_hash, encoded_k/v, meta)</text>
+<text x="912.0" y="372.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">跨卡 HCCL 仍全量发送 prompt KV</text>
+<rect x="340.0" y="510.0" width="560.0" height="96.0" rx="10" fill="#EEF3FA" fill-opacity="1" stroke="#4C78A8" stroke-width="1.8"/>
+<text x="620.0" y="534.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">cache 未命中（cold）</text>
+<text x="352.0" y="556.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">正常 prefill 计算全部 prompt KV</text>
+<text x="352.0" y="574.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">save_kv_layer encode → HCCL send + host cache put</text>
+<text x="352.0" y="592.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">同 prompt 下一次请求进入 warm 路径</text>
+<line x1="420.0" y1="140.0" x2="520.0" y2="140.0" stroke="#4C78A8" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="470.0" y="132.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4C78A8" text-anchor="middle" font-weight="normal">查询</text>
+<line x1="820.0" y1="140.0" x2="900.0" y2="140.0" stroke="#4C78A8" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="860.0" y="132.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4C78A8" text-anchor="middle" font-weight="normal">命中块数</text>
+<line x1="1040.0" y1="200.0" x2="1040.0" y2="290.0" stroke="#54A24B" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1040.0" y="257.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#54A24B" text-anchor="middle" font-weight="normal">hit</text>
+<line x1="900.0" y1="365.0" x2="820.0" y2="365.0" stroke="#54A24B" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="860.0" y="357.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#54A24B" text-anchor="middle" font-weight="normal">命中 prefix</text>
+<line x1="820.0" y1="365.0" x2="520.0" y2="365.0" stroke="#54A24B" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="670.0" y="377.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#54A24B" text-anchor="middle" font-weight="normal">注入明文 KV</text>
+<line x1="520.0" y1="365.0" x2="420.0" y2="365.0" stroke="#4C78A8" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="470.0" y="357.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4C78A8" text-anchor="middle" font-weight="normal">save_kv_layer</text>
+<line x1="520.0" y1="240.0" x2="420.0" y2="290.0" stroke="#F58518" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="470.0" y="269.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#F58518" text-anchor="middle" font-weight="normal">miss → cold</text>
+<line x1="620.0" y1="510.0" x2="620.0" y2="440.0" stroke="#B279A2" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="620.0" y="485.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#B279A2" text-anchor="middle" font-weight="normal">cold 路径写缓存</text>
+</svg>

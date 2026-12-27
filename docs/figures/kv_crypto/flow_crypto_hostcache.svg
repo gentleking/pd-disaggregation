@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="680" viewBox="0 0 1280 680">
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#444"/></marker></defs>
+<rect width="1280" height="680" fill="#FFFFFF"/>
+<text x="640.0" y="30.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#222" text-anchor="middle" font-weight="bold">KV 加解密/混淆与 host cache / HCCL 联动</text>
+<rect x="40.0" y="70.0" width="360.0" height="130.0" rx="10" fill="#F3F8FF" fill-opacity="1" stroke="#4C78A8" stroke-width="1.8"/>
+<text x="220.0" y="94.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">① producer 明文 KV</text>
+<text x="52.0" y="116.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">prompt forward 得到 per-layer KV buffer</text>
+<text x="52.0" y="134.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">[k, v] 列表，block shape [128,4,128] bf16</text>
+<text x="52.0" y="152.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">按 request.block_ids 提取每个 block 原始张量</text>
+<rect x="470.0" y="70.0" width="380.0" height="130.0" rx="10" fill="#FCF4FF" fill-opacity="1" stroke="#B279A2" stroke-width="1.8"/>
+<text x="660.0" y="94.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">② encode（每 block 独立）</text>
+<text x="482.0" y="116.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">xor：base_mask XOR per-block tweak</text>
+<text x="482.0" y="134.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">orthogonal：X @ Q^T（Q 每层/kv 缓存；密文 fp32）</text>
+<text x="482.0" y="152.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">aes_ctr：逐块派生 key + 异步 NPU 算子</text>
+<text x="482.0" y="170.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">aes_gcm：CPU 算子，随机 nonce + AAD + 16B tag</text>
+<rect x="920.0" y="70.0" width="320.0" height="130.0" rx="10" fill="#FFF9ED" fill-opacity="1" stroke="#F58518" stroke-width="1.8"/>
+<text x="1080.0" y="94.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">③ 密文/混洗结果</text>
+<text x="932.0" y="116.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">shape 与原 KV 相同（orth 为 fp32）</text>
+<text x="932.0" y="134.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">aes_gcm 携带 BlockCryptoMeta(mode/alg/key_id/nonce/tag)</text>
+<text x="932.0" y="152.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">原明文 not stored in host cache</text>
+<rect x="40.0" y="300.0" width="360.0" height="150.0" rx="10" fill="#F4FBF4" fill-opacity="1" stroke="#54A24B" stroke-width="1.8"/>
+<text x="220.0" y="324.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">④ 双路径写入</text>
+<text x="52.0" y="346.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">HCCL send_tensor(encoded, crypto_meta)</text>
+<text x="52.0" y="364.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">META = request_id/layer/shape/dtype/numel + crypto</text>
+<text x="52.0" y="382.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">host_cache.put_layer(block_hash, encoded_k/v, meta)</text>
+<rect x="470.0" y="300.0" width="380.0" height="150.0" rx="10" fill="#F4FBF4" fill-opacity="1" stroke="#54A24B" stroke-width="1.8"/>
+<text x="660.0" y="324.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">⑤ consumer / cache load 校验</text>
+<text x="482.0" y="346.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">consumer recv_tensor_with_meta() 得密文+meta</text>
+<text x="482.0" y="364.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">按 seed/layer/kv/block_index/key_id 重建 AAD</text>
+<text x="482.0" y="382.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">aes_gcm decrypt 校验 tag（失败抛错拒绝注入）</text>
+<text x="482.0" y="400.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">其他模式按确定性参数逆变换</text>
+<rect x="920.0" y="300.0" width="320.0" height="150.0" rx="10" fill="#F3F8FF" fill-opacity="1" stroke="#4C78A8" stroke-width="1.8"/>
+<text x="1080.0" y="324.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1F3A5F" text-anchor="middle" font-weight="bold">⑥ 明文注入</text>
+<text x="932.0" y="346.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">write back 到 producer/decoder KV buffer</text>
+<text x="932.0" y="364.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">producer warm：CPU cache 解密后 H2D</text>
+<text x="932.0" y="382.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">consumer：解码后 H2D 注入 start_load_kv</text>
+<rect x="300.0" y="520.0" width="680.0" height="100.0" rx="10" fill="#FFF2F0" fill-opacity="1" stroke="#E45756" stroke-width="1.8"/>
+<text x="640.0" y="544.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#8A1F1F" text-anchor="middle" font-weight="bold">安全边界（当前阶段）</text>
+<text x="312.0" y="566.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">主密钥：KV_CRYPTO_KEY / crypto_key（假设握手后已确认，带外配置）</text>
+<text x="312.0" y="584.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">META/ACK 控制面尚未加密；GCM tag 提供每 block 完整性但不防重放</text>
+<text x="312.0" y="602.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#333" text-anchor="start" font-weight="normal">后续：NPU AES-GCM 算子替换、握手认证、nonce/counter 管理与轮换</text>
+<line x1="400.0" y1="135.0" x2="470.0" y2="135.0" stroke="#4C78A8" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="435.0" y="127.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4C78A8" text-anchor="middle" font-weight="normal">encode</text>
+<line x1="850.0" y1="135.0" x2="920.0" y2="135.0" stroke="#4C78A8" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="885.0" y="127.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4C78A8" text-anchor="middle" font-weight="normal">ciphertext+meta</text>
+<line x1="220.0" y1="200.0" x2="220.0" y2="300.0" stroke="#54A24B" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="220.0" y="262.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#54A24B" text-anchor="middle" font-weight="normal">send/store</text>
+<line x1="760.0" y1="200.0" x2="660.0" y2="300.0" stroke="#E45756" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="710.0" y="244.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#E45756" text-anchor="middle" font-weight="normal">META + HCCL KV</text>
+<line x1="850.0" y1="375.0" x2="920.0" y2="375.0" stroke="#4C78A8" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="885.0" y="367.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4C78A8" text-anchor="middle" font-weight="normal">解密后明文</text>
+<line x1="400.0" y1="375.0" x2="470.0" y2="375.0" stroke="#54A24B" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="435.0" y="367.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#54A24B" text-anchor="middle" font-weight="normal">decode/verify</text>
+</svg>

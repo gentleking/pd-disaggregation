@@ -38,6 +38,7 @@ def bench_mode(mode, key, layers, block_counts, shape, dtype, repeats):
         maxerr = 0.0
         exact = True
         encoded_dtype = None
+        encoded_bytes = 0
         for _ in range(repeats):
             te = td = 0.0
             for name in names:
@@ -56,6 +57,7 @@ def bench_mode(mode, key, layers, block_counts, shape, dtype, repeats):
                     te += t1 - t0
                     td += t2 - t1
                     encoded_dtype = str(enc.dtype)
+                    encoded_bytes = enc.numel() * enc.element_size()
                     if name == names[-1] and kv == 1:
                         err = float(
                             (orig.float() - dec.float()).abs().max().cpu())
@@ -67,6 +69,7 @@ def bench_mode(mode, key, layers, block_counts, shape, dtype, repeats):
         dec_med = statistics.median(dec_times)
         input_bytes = (layers * 2 * blocks * shape[0] * shape[1] * shape[2]
                        * torch.tensor([], dtype=dtype).element_size())
+        total_encoded_bytes = (layers * 2 * encoded_bytes)
         result = {
             "mode": mode,
             "layers": layers,
@@ -82,10 +85,19 @@ def bench_mode(mode, key, layers, block_counts, shape, dtype, repeats):
             "encode_rounds_s": [round(x, 4) for x in enc_times],
             "decode_rounds_s": [round(x, 4) for x in dec_times],
             "plaintext_bytes": int(input_bytes),
+            "encoded_bytes": int(total_encoded_bytes),
             "encode_throughput_mib_s": round(
                 input_bytes / (1024 * 1024) / enc_med, 2),
             "decode_throughput_mib_s": round(
                 input_bytes / (1024 * 1024) / dec_med, 2),
+            "encode_plaintext_mib_s": round(
+                input_bytes / (1024 * 1024) / enc_med, 2),
+            "decode_plaintext_mib_s": round(
+                input_bytes / (1024 * 1024) / dec_med, 2),
+            "encode_encoded_mib_s": round(
+                total_encoded_bytes / (1024 * 1024) / enc_med, 2),
+            "decode_encoded_mib_s": round(
+                total_encoded_bytes / (1024 * 1024) / dec_med, 2),
             "exact_roundtrip": bool(exact),
             "max_abs_err": maxerr,
         }

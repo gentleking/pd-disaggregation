@@ -1,0 +1,674 @@
+{
+  "baseline": {
+    "short_128": {
+      "hccl_send": {
+        "count": 1400,
+        "total_bytes": 183500800,
+        "total_mib": 175.0,
+        "total_duration_s": 0.541,
+        "throughput_mib_s": 323.48,
+        "throughput_bytes_s": 339198399.4
+      },
+      "hccl_recv": {
+        "count": 1400,
+        "total_bytes": 183500800,
+        "total_mib": 175.0,
+        "total_duration_s": 0.599,
+        "throughput_mib_s": 292.15,
+        "throughput_bytes_s": 306339211.5
+      },
+      "hostcache_put": {
+        "count": 672,
+        "total_bytes": 176160768,
+        "total_mib": 168.0,
+        "total_duration_s": 0.2112,
+        "throughput_mib_s": 795.47,
+        "throughput_bytes_s": 834108381.6
+      }
+    },
+    "prefix_660": {
+      "hccl_recv": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.0886,
+        "throughput_mib_s": 2845.23,
+        "throughput_bytes_s": 2983438280.7
+      },
+      "hccl_send": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.0906,
+        "throughput_mib_s": 2781.45,
+        "throughput_bytes_s": 2916564592.1
+      },
+      "hostcache_put": {
+        "count": 840,
+        "total_bytes": 220200960,
+        "total_mib": 210.0,
+        "total_duration_s": 0.2379,
+        "throughput_mib_s": 882.79,
+        "throughput_bytes_s": 925667899.0
+      },
+      "hostcache_load": {
+        "count": 840,
+        "total_bytes": 110100480,
+        "total_mib": 105.0,
+        "total_duration_s": 0.1858,
+        "throughput_mib_s": 565.25,
+        "throughput_bytes_s": 592703441.8
+      }
+    },
+    "long_2048": {
+      "hostcache_load": {
+        "count": 13888,
+        "total_bytes": 1820327936,
+        "total_mib": 1736.0,
+        "total_duration_s": 3.087,
+        "throughput_mib_s": 562.35,
+        "throughput_bytes_s": 589670862.8
+      },
+      "hccl_send": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 0.4863,
+        "throughput_mib_s": 5526.98,
+        "throughput_bytes_s": 5795463264.9
+      },
+      "hccl_recv": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 0.5127,
+        "throughput_mib_s": 5242.95,
+        "throughput_bytes_s": 5497632274.2
+      },
+      "hostcache_put": {
+        "count": 10752,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 2.6523,
+        "throughput_mib_s": 1013.45,
+        "throughput_bytes_s": 1062681026.6
+      }
+    }
+  },
+  "xor": {
+    "short_128": {
+      "transform_encode": {
+        "count": 1400,
+        "total_bytes": 183500800,
+        "total_mib": 175.0,
+        "total_duration_s": 0.499,
+        "throughput_mib_s": 350.67,
+        "throughput_bytes_s": 367704970.9
+      },
+      "hccl_send": {
+        "count": 1400,
+        "total_bytes": 183500800,
+        "total_mib": 175.0,
+        "total_duration_s": 0.5658,
+        "throughput_mib_s": 309.28,
+        "throughput_bytes_s": 324302434.2
+      },
+      "hccl_recv": {
+        "count": 1400,
+        "total_bytes": 183500800,
+        "total_mib": 175.0,
+        "total_duration_s": 0.6011,
+        "throughput_mib_s": 291.14,
+        "throughput_bytes_s": 305281287.5
+      },
+      "transform_decode": {
+        "count": 16128,
+        "total_bytes": 2113929216,
+        "total_mib": 2016.0,
+        "total_duration_s": 3.2553,
+        "throughput_mib_s": 619.29,
+        "throughput_bytes_s": 649373360.7
+      },
+      "hostcache_put": {
+        "count": 672,
+        "total_bytes": 176160768,
+        "total_mib": 168.0,
+        "total_duration_s": 0.2141,
+        "throughput_mib_s": 784.51,
+        "throughput_bytes_s": 822614058.4
+      }
+    },
+    "prefix_660": {
+      "transform_encode": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.1198,
+        "throughput_mib_s": 2104.2,
+        "throughput_bytes_s": 2206418367.1
+      },
+      "hccl_send": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.0931,
+        "throughput_mib_s": 2707.58,
+        "throughput_bytes_s": 2839099808.0
+      },
+      "hccl_recv": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.0905,
+        "throughput_mib_s": 2783.55,
+        "throughput_bytes_s": 2918765236.3
+      },
+      "hostcache_put": {
+        "count": 840,
+        "total_bytes": 220200960,
+        "total_mib": 210.0,
+        "total_duration_s": 0.2431,
+        "throughput_mib_s": 863.98,
+        "throughput_bytes_s": 905948016.9
+      },
+      "transform_decode": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.1237,
+        "throughput_mib_s": 2037.67,
+        "throughput_bytes_s": 2136652386.2
+      },
+      "hostcache_load": {
+        "count": 840,
+        "total_bytes": 110100480,
+        "total_mib": 105.0,
+        "total_duration_s": 0.4664,
+        "throughput_mib_s": 225.11,
+        "throughput_bytes_s": 236047817.6
+      }
+    },
+    "long_2048": {
+      "hostcache_load": {
+        "count": 13888,
+        "total_bytes": 1820327936,
+        "total_mib": 1736.0,
+        "total_duration_s": 6.8888,
+        "throughput_mib_s": 252.0,
+        "throughput_bytes_s": 264246326.5
+      },
+      "transform_encode": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 0.5663,
+        "throughput_mib_s": 4746.29,
+        "throughput_bytes_s": 4976842201.5
+      },
+      "hccl_send": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 0.4504,
+        "throughput_mib_s": 5968.52,
+        "throughput_bytes_s": 6258449384.1
+      },
+      "hccl_recv": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 0.47,
+        "throughput_mib_s": 5719.07,
+        "throughput_bytes_s": 5996881192.7
+      },
+      "hostcache_put": {
+        "count": 10752,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 2.7683,
+        "throughput_mib_s": 970.99,
+        "throughput_bytes_s": 1018152751.6
+      },
+      "transform_decode": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 0.5595,
+        "throughput_mib_s": 4804.63,
+        "throughput_bytes_s": 5038023299.0
+      }
+    }
+  },
+  "orthogonal": {
+    "short_128": {
+      "transform_encode": {
+        "count": 1400,
+        "total_bytes": 367001600,
+        "total_mib": 350.0,
+        "total_duration_s": 0.2692,
+        "throughput_mib_s": 1299.96,
+        "throughput_bytes_s": 1363103350.8
+      },
+      "hccl_recv": {
+        "count": 1400,
+        "total_bytes": 367001600,
+        "total_mib": 350.0,
+        "total_duration_s": 0.5949,
+        "throughput_mib_s": 588.31,
+        "throughput_bytes_s": 616892931.7
+      },
+      "hccl_send": {
+        "count": 1400,
+        "total_bytes": 367001600,
+        "total_mib": 350.0,
+        "total_duration_s": 0.5536,
+        "throughput_mib_s": 632.18,
+        "throughput_bytes_s": 662886244.2
+      },
+      "transform_decode": {
+        "count": 16128,
+        "total_bytes": 4227858432,
+        "total_mib": 4032.0,
+        "total_duration_s": 1.9919,
+        "throughput_mib_s": 2024.18,
+        "throughput_bytes_s": 2122503440.1
+      },
+      "hostcache_put": {
+        "count": 672,
+        "total_bytes": 352321536,
+        "total_mib": 336.0,
+        "total_duration_s": 0.3125,
+        "throughput_mib_s": 1075.29,
+        "throughput_bytes_s": 1127521976.4
+      }
+    },
+    "prefix_660": {
+      "transform_encode": {
+        "count": 336,
+        "total_bytes": 528482304,
+        "total_mib": 504.0,
+        "total_duration_s": 0.0371,
+        "throughput_mib_s": 13594.35,
+        "throughput_bytes_s": 14254704925.6
+      },
+      "hccl_send": {
+        "count": 336,
+        "total_bytes": 528482304,
+        "total_mib": 504.0,
+        "total_duration_s": 0.093,
+        "throughput_mib_s": 5421.01,
+        "throughput_bytes_s": 5684336833.5
+      },
+      "hccl_recv": {
+        "count": 336,
+        "total_bytes": 528482304,
+        "total_mib": 504.0,
+        "total_duration_s": 0.0952,
+        "throughput_mib_s": 5293.41,
+        "throughput_bytes_s": 5550543086.3
+      },
+      "hostcache_put": {
+        "count": 840,
+        "total_bytes": 440401920,
+        "total_mib": 420.0,
+        "total_duration_s": 0.3181,
+        "throughput_mib_s": 1320.29,
+        "throughput_bytes_s": 1384427857.9
+      },
+      "transform_decode": {
+        "count": 336,
+        "total_bytes": 528482304,
+        "total_mib": 504.0,
+        "total_duration_s": 0.0389,
+        "throughput_mib_s": 12969.19,
+        "throughput_bytes_s": 13599177345.4
+      },
+      "hostcache_load": {
+        "count": 840,
+        "total_bytes": 220200960,
+        "total_mib": 210.0,
+        "total_duration_s": 0.3604,
+        "throughput_mib_s": 582.62,
+        "throughput_bytes_s": 610918658.1
+      }
+    },
+    "long_2048": {
+      "hostcache_load": {
+        "count": 13888,
+        "total_bytes": 3640655872,
+        "total_mib": 3472.0,
+        "total_duration_s": 6.0663,
+        "throughput_mib_s": 572.35,
+        "throughput_bytes_s": 600147798.4
+      },
+      "transform_encode": {
+        "count": 1344,
+        "total_bytes": 5637144576,
+        "total_mib": 5376.0,
+        "total_duration_s": 0.1529,
+        "throughput_mib_s": 35149.76,
+        "throughput_bytes_s": 36857194159.3
+      },
+      "hccl_send": {
+        "count": 1344,
+        "total_bytes": 5637144576,
+        "total_mib": 5376.0,
+        "total_duration_s": 0.6017,
+        "throughput_mib_s": 8934.91,
+        "throughput_bytes_s": 9368927871.6
+      },
+      "hccl_recv": {
+        "count": 1344,
+        "total_bytes": 5637144576,
+        "total_mib": 5376.0,
+        "total_duration_s": 0.6039,
+        "throughput_mib_s": 8902.44,
+        "throughput_bytes_s": 9334884468.6
+      },
+      "hostcache_put": {
+        "count": 10752,
+        "total_bytes": 5637144576,
+        "total_mib": 5376.0,
+        "total_duration_s": 3.5962,
+        "throughput_mib_s": 1494.92,
+        "throughput_bytes_s": 1567533478.1
+      },
+      "transform_decode": {
+        "count": 1344,
+        "total_bytes": 5637144576,
+        "total_mib": 5376.0,
+        "total_duration_s": 0.1555,
+        "throughput_mib_s": 34565.78,
+        "throughput_bytes_s": 36244849655.2
+      }
+    }
+  },
+  "aes_ctr": {
+    "short_128": {
+      "transform_encode": {
+        "count": 1400,
+        "total_bytes": 183500800,
+        "total_mib": 175.0,
+        "total_duration_s": 0.6684,
+        "throughput_mib_s": 261.8,
+        "throughput_bytes_s": 274517797.5
+      },
+      "hccl_send": {
+        "count": 1400,
+        "total_bytes": 183500800,
+        "total_mib": 175.0,
+        "total_duration_s": 0.5472,
+        "throughput_mib_s": 319.79,
+        "throughput_bytes_s": 335320502.5
+      },
+      "hccl_recv": {
+        "count": 1400,
+        "total_bytes": 183500800,
+        "total_mib": 175.0,
+        "total_duration_s": 0.6027,
+        "throughput_mib_s": 290.35,
+        "throughput_bytes_s": 304451312.3
+      },
+      "transform_decode": {
+        "count": 16128,
+        "total_bytes": 2113929216,
+        "total_mib": 2016.0,
+        "total_duration_s": 6.9413,
+        "throughput_mib_s": 290.43,
+        "throughput_bytes_s": 304541902.9
+      },
+      "hostcache_put": {
+        "count": 672,
+        "total_bytes": 176160768,
+        "total_mib": 168.0,
+        "total_duration_s": 0.1835,
+        "throughput_mib_s": 915.39,
+        "throughput_bytes_s": 959860342.4
+      }
+    },
+    "prefix_660": {
+      "transform_encode": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.4923,
+        "throughput_mib_s": 511.88,
+        "throughput_bytes_s": 536744599.6
+      },
+      "hccl_send": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.0896,
+        "throughput_mib_s": 2811.32,
+        "throughput_bytes_s": 2947883634.9
+      },
+      "hccl_recv": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.0874,
+        "throughput_mib_s": 2883.96,
+        "throughput_bytes_s": 3024050626.0
+      },
+      "hostcache_put": {
+        "count": 840,
+        "total_bytes": 220200960,
+        "total_mib": 210.0,
+        "total_duration_s": 0.207,
+        "throughput_mib_s": 1014.42,
+        "throughput_bytes_s": 1063694998.0
+      },
+      "transform_decode": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.4911,
+        "throughput_mib_s": 513.1,
+        "throughput_bytes_s": 538029101.4
+      },
+      "hostcache_load": {
+        "count": 840,
+        "total_bytes": 110100480,
+        "total_mib": 105.0,
+        "total_duration_s": 0.5458,
+        "throughput_mib_s": 192.37,
+        "throughput_bytes_s": 201717357.2
+      }
+    },
+    "long_2048": {
+      "hostcache_load": {
+        "count": 13888,
+        "total_bytes": 1820327936,
+        "total_mib": 1736.0,
+        "total_duration_s": 9.9857,
+        "throughput_mib_s": 173.85,
+        "throughput_bytes_s": 182294113.2
+      },
+      "transform_encode": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 4.5215,
+        "throughput_mib_s": 594.49,
+        "throughput_bytes_s": 623370071.5
+      },
+      "hccl_send": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 0.4143,
+        "throughput_mib_s": 6488.25,
+        "throughput_bytes_s": 6803420373.9
+      },
+      "hccl_recv": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 0.4392,
+        "throughput_mib_s": 6119.69,
+        "throughput_bytes_s": 6416956949.4
+      },
+      "hostcache_put": {
+        "count": 10752,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 2.4127,
+        "throughput_mib_s": 1114.11,
+        "throughput_bytes_s": 1168224163.0
+      },
+      "transform_decode": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 4.5877,
+        "throughput_mib_s": 585.91,
+        "throughput_bytes_s": 614374332.9
+      }
+    }
+  },
+  "aes_gcm": {
+    "short_128": {
+      "transform_encode": {
+        "count": 1400,
+        "total_bytes": 183500800,
+        "total_mib": 175.0,
+        "total_duration_s": 1.3656,
+        "throughput_mib_s": 128.15,
+        "throughput_bytes_s": 134370862.2
+      },
+      "hccl_send": {
+        "count": 1400,
+        "total_bytes": 183500800,
+        "total_mib": 175.0,
+        "total_duration_s": 0.5601,
+        "throughput_mib_s": 312.43,
+        "throughput_bytes_s": 327605150.9
+      },
+      "hccl_recv": {
+        "count": 1400,
+        "total_bytes": 183500800,
+        "total_mib": 175.0,
+        "total_duration_s": 0.6114,
+        "throughput_mib_s": 286.25,
+        "throughput_bytes_s": 300154798.9
+      },
+      "transform_decode": {
+        "count": 16128,
+        "total_bytes": 2113929216,
+        "total_mib": 2016.0,
+        "total_duration_s": 10.5143,
+        "throughput_mib_s": 191.74,
+        "throughput_bytes_s": 201052941.2
+      },
+      "hostcache_put": {
+        "count": 672,
+        "total_bytes": 176160768,
+        "total_mib": 168.0,
+        "total_duration_s": 0.1805,
+        "throughput_mib_s": 930.54,
+        "throughput_bytes_s": 975736702.8
+      }
+    },
+    "prefix_660": {
+      "transform_encode": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 1.8128,
+        "throughput_mib_s": 139.01,
+        "throughput_bytes_s": 145767306.2
+      },
+      "hccl_send": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.0965,
+        "throughput_mib_s": 2611.04,
+        "throughput_bytes_s": 2737870961.6
+      },
+      "hccl_recv": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 0.0924,
+        "throughput_mib_s": 2727.89,
+        "throughput_bytes_s": 2860400957.6
+      },
+      "hostcache_put": {
+        "count": 840,
+        "total_bytes": 220200960,
+        "total_mib": 210.0,
+        "total_duration_s": 0.215,
+        "throughput_mib_s": 976.91,
+        "throughput_bytes_s": 1024368086.0
+      },
+      "transform_decode": {
+        "count": 336,
+        "total_bytes": 264241152,
+        "total_mib": 252.0,
+        "total_duration_s": 1.8101,
+        "throughput_mib_s": 139.22,
+        "throughput_bytes_s": 145979800.1
+      },
+      "hostcache_load": {
+        "count": 840,
+        "total_bytes": 110100480,
+        "total_mib": 105.0,
+        "total_duration_s": 0.7906,
+        "throughput_mib_s": 132.82,
+        "throughput_bytes_s": 139270241.6
+      }
+    },
+    "long_2048": {
+      "hostcache_load": {
+        "count": 13888,
+        "total_bytes": 1820327936,
+        "total_mib": 1736.0,
+        "total_duration_s": 13.0711,
+        "throughput_mib_s": 132.81,
+        "throughput_bytes_s": 139263242.4
+      },
+      "transform_encode": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 20.8323,
+        "throughput_mib_s": 129.03,
+        "throughput_bytes_s": 135298348.0
+      },
+      "hccl_send": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 0.4845,
+        "throughput_mib_s": 5548.38,
+        "throughput_bytes_s": 5817901870.1
+      },
+      "hccl_recv": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 0.5341,
+        "throughput_mib_s": 5032.44,
+        "throughput_bytes_s": 5276899306.5
+      },
+      "hostcache_put": {
+        "count": 10752,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 2.7983,
+        "throughput_mib_s": 960.58,
+        "throughput_bytes_s": 1007244278.9
+      },
+      "transform_decode": {
+        "count": 1344,
+        "total_bytes": 2818572288,
+        "total_mib": 2688.0,
+        "total_duration_s": 19.645,
+        "throughput_mib_s": 136.83,
+        "throughput_bytes_s": 143475253.8
+      }
+    }
+  }
+}

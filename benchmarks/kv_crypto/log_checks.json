@@ -1,80 +1,68 @@
 {
-  "baseline": {
-    "repeated_cold_warm": {
-      "hit": 3,
-      "loaded_prefix": 3,
-      "sent": 392,
-      "recv": 392,
-      "errors": 0
+  "note": "latest instrumented rerun; raw perf logs in logs/perf (gitignored); aggregated stage data in stage_metrics.json",
+  "modes": {
+    "baseline": {
+      "perf_log_lines": 33152,
+      "unique_requests": 55,
+      "op_counts": {
+        "hccl_send": 3080,
+        "hccl_recv": 3080,
+        "hostcache_put": 12264,
+        "hostcache_load": 14728
+      },
+      "benchmark_log_errors": 0
     },
-    "vllm_bench_serve": {
-      "runs": 6,
-      "all_exit_zero": true
-    }
-  },
-  "none": {
-    "repeated_cold_warm": {
-      "hit": 3,
-      "loaded_prefix": 3,
-      "sent": 392,
-      "recv": 392,
-      "errors": 0
-    }
-  },
-  "xor": {
-    "repeated_cold_warm": {
-      "hit": 3,
-      "loaded_prefix": 3,
-      "sent": 392,
-      "recv": 392,
-      "errors": 0
+    "xor": {
+      "perf_log_lines": 54040,
+      "unique_requests": 55,
+      "op_counts": {
+        "transform_encode": 3080,
+        "hccl_send": 3080,
+        "hccl_recv": 3080,
+        "transform_decode": 17808,
+        "hostcache_put": 12264,
+        "hostcache_load": 14728
+      },
+      "benchmark_log_errors": 0
     },
-    "vllm_bench_serve": {
-      "requests": 48,
-      "sent": 2688,
-      "recv": 2688,
-      "errors": 0
-    }
-  },
-  "orthogonal": {
-    "repeated_cold_warm": {
-      "hit": 3,
-      "loaded_prefix": 3,
-      "sent": 392,
-      "recv": 392,
-      "errors": 0
+    "orthogonal": {
+      "perf_log_lines": 54040,
+      "unique_requests": 55,
+      "op_counts": {
+        "transform_encode": 3080,
+        "hccl_recv": 3080,
+        "hccl_send": 3080,
+        "transform_decode": 17808,
+        "hostcache_put": 12264,
+        "hostcache_load": 14728
+      },
+      "benchmark_log_errors": 0
     },
-    "vllm_bench_serve": {
-      "requests": 48,
-      "sent": 2688,
-      "recv": 2688,
-      "errors": 0
-    }
-  },
-  "aes_ctr": {
-    "combined_repeated_and_bench": {
-      "requests": 55,
-      "crypto_enabled_logs_prefill": 2,
-      "crypto_enabled_logs_decode": 2,
-      "hit": 27,
-      "loaded_prefix": 27,
-      "stored": 1512,
-      "sent": 3080,
-      "recv": 3080,
-      "errors": 0
-    }
-  },
-  "aes_gcm": {
-    "combined_repeated_and_bench": {
-      "requests": 55,
-      "crypto_enabled_logs_prefill": 2,
-      "crypto_enabled_logs_decode": 2,
-      "hit": 27,
-      "loaded_prefix": 27,
-      "stored": 1512,
-      "sent": 3080,
-      "recv": 3080,
-      "errors": 0
+    "aes_ctr": {
+      "perf_log_lines": 54040,
+      "unique_requests": 55,
+      "op_counts": {
+        "transform_encode": 3080,
+        "hccl_send": 3080,
+        "hccl_recv": 3080,
+        "transform_decode": 17808,
+        "hostcache_put": 12264,
+        "hostcache_load": 14728
+      },
+      "benchmark_log_errors": 0
+    },
+    "aes_gcm": {
+      "perf_log_lines": 54040,
+      "unique_requests": 55,
+      "op_counts": {
+        "transform_encode": 3080,
+        "hccl_send": 3080,
+        "hccl_recv": 3080,
+        "transform_decode": 17808,
+        "hostcache_put": 12264,
+        "hostcache_load": 14728
+      },
+      "benchmark_log_errors": 0
     }
   }
 }

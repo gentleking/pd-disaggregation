@@ -16,7 +16,7 @@
 
 | 文档 | 内容 |
 |---|---|
-| [`docs/01_方案架构.md`](docs/01_方案架构.md) | 技术原理、方案选型与不可行路径、总体架构图与时序、host cache、KV 加解密/混淆四方案设计、功能/性能验证结果、问题与扩展方向 |
+| [`docs/01_方案架构.md`](docs/01_方案架构.md) | 技术原理、方案选型与不可行路径、总体架构图与时序、host cache、KV 加解密/混淆四方案设计、按短/长输入拆分的性能表与对应图表（token/s、KV 字节 B/s、阶段吞吐）、问题与扩展方向；图片位于 `docs/figures/kv_crypto/` |
 | [`docs/02_工程实现.md`](docs/02_工程实现.md) | 当前环境与软件栈版本、安装/编译方式、代码结构与实现细节、配置启动、验证测试命令、故障排查与历史版本参考 |
 
 ## 快速开始
@@ -65,12 +65,13 @@ pd-disaggregation/
 ├── cpu_aes_gcm_operator/          # CPU AES-GCM 算子（后续可替换 NPU 算子）
 ├── pd_hccl_connector/             # HcclPDConnector / engine / host cache / kv_transform
 ├── scripts/                       # 启动脚本、代理、测试与基准脚本
-├── benchmarks/kv_crypto/          # 基线/四方案/微基准原始数据
+├── benchmarks/kv_crypto/          # 基线/四方案原始数据 + metrics/stage_metrics
 ├── configs/lmcache/               # 历史 LMCache 配置
 ├── third_party_libs/              # 历史 Mooncake 导入兜底库
 └── docs/
     ├── 01_方案架构.md
-    └── 02_工程实现.md
+    ├── 02_工程实现.md
+    └── figures/kv_crypto/         # SVG 架构/流程图与性能图表
 ```
 
 ## 环境说明

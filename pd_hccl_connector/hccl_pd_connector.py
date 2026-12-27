@@ -10,6 +10,7 @@
 #        "peer_host": "<对端 host>",
 #        "peer_port": "<producer 的 zmq 端口>"}}
 # 注意: producer(kv_producer) 先启动并 bind; consumer(kv_consumer) 后启动并 connect。
+import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -29,6 +30,7 @@ from pd_hccl_connector.host_kv_cache import (
     compute_block_hashes, get_shared_cache)
 from pd_hccl_connector.kv_transform import (
     BlockCryptoMeta, KVTransform, compute_block_seeds)
+from pd_hccl_connector.perf_metrics import record_perf
 
 if TYPE_CHECKING:
     from vllm.attention.backends.abstract import AttentionMetadata
@@ -135,17 +137,19 @@ class HcclPDConnector(KVConnectorBase_V1):
 
     def _encode_request_tensor(self, tensor: torch.Tensor,
                                seeds: list[str], layer_name: str,
-                               kv_index: int):
+                               kv_index: int, request_id: str = ""):
         return self._transform.encode_blocks_with_meta(
-            tensor, seeds, layer_name, kv_index)
+            tensor, seeds, layer_name, kv_index, request_id=request_id)
 
     def _decode_request_tensor(self, tensor: torch.Tensor,
                                seeds: list[str], layer_name: str,
                                kv_index: int,
                                out_dtype: torch.dtype,
-                               metas=None) -> torch.Tensor:
+                               metas=None,
+                               request_id: str = "") -> torch.Tensor:
         return self._transform.decode_blocks_with_meta(
-            tensor, seeds, layer_name, kv_index, out_dtype, metas)
+            tensor, seeds, layer_name, kv_index, out_dtype, metas,
+            request_id=request_id)
 
     @staticmethod
     def _wire_meta(metas):
@@ -233,7 +237,7 @@ class HcclPDConnector(KVConnectorBase_V1):
                         metas = self._parse_wire_meta(crypto)
                         t = self._decode_request_tensor(
                             t, request.block_seeds, layer_name, i,
-                            layer[i].dtype, metas)
+                            layer[i].dtype, metas, request.request_id)
                         kvs.append(t)
                     inject_kv_into_layer(layer, kvs, request.block_ids,
                                          request.request_id)
@@ -243,7 +247,7 @@ class HcclPDConnector(KVConnectorBase_V1):
                     metas = self._parse_wire_meta(crypto)
                     tensor = self._decode_request_tensor(
                         tensor, request.block_seeds, layer_name, 0,
-                        layer.dtype, metas)
+                        layer.dtype, metas, request.request_id)
                     inject_kv_into_layer(layer, tensor, request.block_ids,
                                          request.request_id)
             logger.info("[PD-TRANSFER] consumer loaded req=%s blocks=%d "
@@ -275,6 +279,7 @@ class HcclPDConnector(KVConnectorBase_V1):
                     dst = kv_cache[i]
                     for j, (block_hash, block_id) in enumerate(zip(
                             load.block_hashes, load.block_ids)):
+                        t0 = time.perf_counter()
                         item = self._host_cache.get_layer_with_meta(
                             block_hash, layer_name)
                         if item is None:
@@ -289,17 +294,27 @@ class HcclPDConnector(KVConnectorBase_V1):
                                     if meta_dict is not None else None)
                             plain = self._transform.decode_with_meta(
                                 src, block_hash, layer_name, i, dst.dtype,
-                                meta=meta, block_index=j)
+                                meta=meta, block_index=j,
+                                request_id=load.request_id)
                             dst[block_id] = plain.to(dst.device)
                         else:
                             encoded = src.to(dst.device)
                             if self._transform.enabled:
-                                plain = self._transform.decode(
+                                plain = self._transform.decode_with_meta(
                                     encoded, block_hash, layer_name, i,
-                                    out_dtype=dst.dtype)
+                                    dst.dtype, meta=None, block_index=j,
+                                    request_id=load.request_id)
                             else:
                                 plain = encoded
                             dst[block_id] = plain
+                        load_bytes = src.numel() * src.element_size()
+                        record_perf(
+                            "hostcache_load", load_bytes,
+                            time.perf_counter() - t0,
+                            mode=self._transform.mode,
+                            request_id=load.request_id, layer=layer_name,
+                            kv_index=i, block_index=j,
+                            block_hash=block_hash)
             logger.info("[PD-HOSTCACHE] loaded prefix req=%s blocks=%d",
                         load.request_id, len(load.block_ids))
 
@@ -341,7 +356,8 @@ class HcclPDConnector(KVConnectorBase_V1):
             if isinstance(kv_cache, (list, tuple)):
                 send_pairs = [
                     self._encode_request_tensor(
-                        t, request.block_seeds, layer_name, i)
+                        t, request.block_seeds, layer_name, i,
+                        request.request_id)
                     for i, t in enumerate(kv_cache)
                 ]
                 for i, (t, metas) in enumerate(send_pairs):
@@ -350,7 +366,8 @@ class HcclPDConnector(KVConnectorBase_V1):
                         crypto_meta=self._wire_meta(metas))
             else:
                 send_tensor, send_metas = self._encode_request_tensor(
-                    kv_cache, request.block_seeds, layer_name, 0)
+                    kv_cache, request.block_seeds, layer_name, 0,
+                    request.request_id)
                 self.engine.send_tensor(
                     request.request_id, layer_name, send_tensor,
                     crypto_meta=self._wire_meta(send_metas))
@@ -369,10 +386,21 @@ class HcclPDConnector(KVConnectorBase_V1):
                         {"k": k_meta, "v": v_meta}
                         if (k_meta is not None or v_meta is not None)
                         else None)
+                    k_tensor = send_pairs[0][0][j]
+                    v_tensor = send_pairs[1][0][j]
+                    t0 = time.perf_counter()
                     self._host_cache.put_layer(
                         request.block_hashes[j], layer_name,
-                        send_pairs[0][0][j], send_pairs[1][0][j],
-                        crypto_meta=cache_meta)
+                        k_tensor, v_tensor, crypto_meta=cache_meta)
+                    put_dt = time.perf_counter() - t0
+                    put_bytes = (k_tensor.numel() * k_tensor.element_size()
+                                 + v_tensor.numel() * v_tensor.element_size())
+                    record_perf(
+                        "hostcache_put", put_bytes, put_dt,
+                        mode=self._transform.mode,
+                        request_id=request.request_id, layer=layer_name,
+                        block_index=j,
+                        block_hash=request.block_hashes[j])
                 logger.info("[PD-HOSTCACHE] stored %s req=%s blocks=%d",
                             layer_name, request.request_id, n)
             logger.info("[PD-TRANSFER] producer sent %s req=%s blocks=%d "

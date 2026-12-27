@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760">
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#444"/></marker></defs>
+<rect width="1280" height="760" fill="#FFFFFF"/>
+<text x="640.0" y="30.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#222" text-anchor="middle" font-weight="bold">一次 PD 请求的时序（含 KV 传输与 host cache）</text>
+<rect x="22.0" y="70.0" width="156.0" height="46.0" rx="8" fill="#EEF3FA" fill-opacity="1" stroke="#4C78A8" stroke-width="1.2"/>
+<text x="100.0" y="90.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">Client</text>
+<line x1="100.0" y1="118.0" x2="100.0" y2="700.0" stroke="#8899AA" stroke-width="1.2" stroke-dasharray="5,5"/>
+<rect x="262.0" y="70.0" width="156.0" height="46.0" rx="8" fill="#EEF3FA" fill-opacity="1" stroke="#4C78A8" stroke-width="1.2"/>
+<text x="340.0" y="90.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">Proxy :9100</text>
+<line x1="340.0" y1="118.0" x2="340.0" y2="700.0" stroke="#8899AA" stroke-width="1.2" stroke-dasharray="5,5"/>
+<rect x="582.0" y="70.0" width="156.0" height="46.0" rx="8" fill="#EEF3FA" fill-opacity="1" stroke="#4C78A8" stroke-width="1.2"/>
+<text x="660.0" y="90.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">Prefill :7100</text>
+<text x="660.0" y="106.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">(producer)</text>
+<line x1="660.0" y1="118.0" x2="660.0" y2="700.0" stroke="#8899AA" stroke-width="1.2" stroke-dasharray="5,5"/>
+<rect x="962.0" y="70.0" width="156.0" height="46.0" rx="8" fill="#EEF3FA" fill-opacity="1" stroke="#4C78A8" stroke-width="1.2"/>
+<text x="1040.0" y="90.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">Decode :7200</text>
+<text x="1040.0" y="106.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">(consumer)</text>
+<line x1="1040.0" y1="118.0" x2="1040.0" y2="700.0" stroke="#8899AA" stroke-width="1.2" stroke-dasharray="5,5"/>
+<line x1="104.0" y1="145.0" x2="336.0" y2="145.0" stroke="#4C78A8" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="220.0" y="138.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4C78A8" text-anchor="middle" font-weight="normal">POST /v1/completions</text>
+<line x1="344.0" y1="190.0" x2="656.0" y2="190.0" stroke="#4C78A8" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="500.0" y="183.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4C78A8" text-anchor="middle" font-weight="normal">POST prefill (max_tokens=1, X-Request-Id)</text>
+<path d="M 595 227 h 130 v 26 h -130" fill="none" fill-opacity="1" stroke="#999999" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="660.0" y="221.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#999999" text-anchor="middle" font-weight="normal">HCCL root info 握手 / 启动等待</text>
+<path d="M 595 274 h 130 v 26 h -130" fill="none" fill-opacity="1" stroke="#999999" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="660.0" y="268.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#999999" text-anchor="middle" font-weight="normal">forward 计算 prompt KV；提取 block 张量</text>
+<path d="M 595 321 h 130 v 26 h -130" fill="none" fill-opacity="1" stroke="#999999" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="660.0" y="315.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#999999" text-anchor="middle" font-weight="normal">encode(每 block)：XOR/正交/AES-CTR/AES-GCM</text>
+<line x1="664.0" y1="378.0" x2="1036.0" y2="378.0" stroke="#F58518" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="850.0" y="371.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#F58518" text-anchor="middle" font-weight="normal">ZMQ META(layer,k/v,shape,dtype[,crypto])</text>
+<line x1="1036.0" y1="414.0" x2="664.0" y2="414.0" stroke="#F58518" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="850.0" y="407.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#F58518" text-anchor="middle" font-weight="normal">ZMQ ACK（consumer 即将 post HcclRecv）</text>
+<line x1="664.0" y1="452.0" x2="1036.0" y2="452.0" stroke="#E45756" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="850.0" y="445.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#E45756" text-anchor="middle" font-weight="normal">HcclSend(KV) / HcclRecv(KV)（同步）</text>
+<path d="M 595 482 h 130 v 26 h -130" fill="none" fill-opacity="1" stroke="#999999" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="660.0" y="476.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#999999" text-anchor="middle" font-weight="normal">host cache put(密文+meta, block_hash, LRU)</text>
+<line x1="656.0" y1="530.0" x2="344.0" y2="530.0" stroke="#4C78A8" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="500.0" y="523.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4C78A8" text-anchor="middle" font-weight="normal">prefill 完成</text>
+<line x1="344.0" y1="574.0" x2="1036.0" y2="574.0" stroke="#54A24B" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="690.0" y="567.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#54A24B" text-anchor="middle" font-weight="normal">POST decode（原始请求）</text>
+<path d="M 975 610 h 130 v 26 h -130" fill="none" fill-opacity="1" stroke="#999999" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="1040.0" y="604.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#999999" text-anchor="middle" font-weight="normal">start_load_kv：recv + decode 校验 + inject</text>
+<line x1="1036.0" y1="666.0" x2="104.0" y2="666.0" stroke="#54A24B" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="570.0" y="659.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#54A24B" text-anchor="middle" font-weight="normal">流式 token 响应</text>
+</svg>

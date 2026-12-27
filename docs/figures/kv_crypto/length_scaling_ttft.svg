@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520">
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#444"/></marker></defs>
+<rect width="1000" height="520" fill="#FFFFFF"/>
+<text x="500.0" y="26.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" fill="#222" text-anchor="middle" font-weight="bold">输入长度扩展：Mean TTFT</text>
+<rect x="76.0" y="45.0" width="12.0" height="12.0" rx="2" fill="#4C78A8" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="93.0" y="55.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">baseline</text>
+<rect x="176.0" y="45.0" width="12.0" height="12.0" rx="2" fill="#F58518" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="193.0" y="55.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">xor</text>
+<rect x="276.0" y="45.0" width="12.0" height="12.0" rx="2" fill="#E45756" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="293.0" y="55.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">orthogonal</text>
+<rect x="376.0" y="45.0" width="12.0" height="12.0" rx="2" fill="#54A24B" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="393.0" y="55.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">aes_ctr</text>
+<rect x="476.0" y="45.0" width="12.0" height="12.0" rx="2" fill="#B279A2" fill-opacity="0.9" stroke="none" stroke-width="1.2"/>
+<text x="493.0" y="55.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="start" font-weight="normal">aes_gcm</text>
+<line x1="76.0" y1="458.0" x2="970.0" y2="458.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="68.0" y="462.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">0</text>
+<line x1="76.0" y1="364.5" x2="970.0" y2="364.5" stroke="#E3E3E3" stroke-width="1"/>
+<text x="68.0" y="368.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">2000</text>
+<line x1="76.0" y1="271.0" x2="970.0" y2="271.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="68.0" y="275.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">4000</text>
+<line x1="76.0" y1="177.5" x2="970.0" y2="177.5" stroke="#E3E3E3" stroke-width="1"/>
+<text x="68.0" y="181.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">6000</text>
+<line x1="76.0" y1="84.0" x2="970.0" y2="84.0" stroke="#E3E3E3" stroke-width="1"/>
+<text x="68.0" y="88.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" fill="#555" text-anchor="end" font-weight="normal">8000</text>
+<line x1="76.0" y1="458.0" x2="970.0" y2="458.0" stroke="#555" stroke-width="1.2"/>
+<line x1="76.0" y1="84.0" x2="76.0" y2="458.0" stroke="#555" stroke-width="1.2"/>
+<text x="22.0" y="271.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal" transform="rotate(-90 22 271.0)">Mean TTFT (ms)</text>
+<text x="76.0" y="480.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">128 tokens (1 block)</text>
+<text x="970.0" y="480.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">2048 tokens (16 blocks)</text>
+<text x="523.0" y="504.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" fill="#222" text-anchor="middle" font-weight="normal">输入长度 (tokens)</text>
+<line x1="76.0" y1="444.0" x2="970.0" y2="425.5" stroke="#4C78A8" stroke-width="2.2"/>
+<circle cx="76.0" cy="444.0" r="4.5" fill="#4C78A8" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="76.0" y="434.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#4C78A8" text-anchor="middle" font-weight="normal">300</text>
+<circle cx="970.0" cy="425.5" r="4.5" fill="#4C78A8" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="970.0" y="415.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#4C78A8" text-anchor="middle" font-weight="normal">696</text>
+<line x1="76.0" y1="441.0" x2="970.0" y2="380.3" stroke="#F58518" stroke-width="2.2"/>
+<circle cx="76.0" cy="441.0" r="4.5" fill="#F58518" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="76.0" y="431.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#F58518" text-anchor="middle" font-weight="normal">364</text>
+<circle cx="970.0" cy="380.3" r="4.5" fill="#F58518" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="970.0" y="370.3" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#F58518" text-anchor="middle" font-weight="normal">1661</text>
+<line x1="76.0" y1="442.6" x2="970.0" y2="382.9" stroke="#E45756" stroke-width="2.2"/>
+<circle cx="76.0" cy="442.6" r="4.5" fill="#E45756" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="76.0" y="432.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#E45756" text-anchor="middle" font-weight="normal">329</text>
+<circle cx="970.0" cy="382.9" r="4.5" fill="#E45756" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="970.0" y="372.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#E45756" text-anchor="middle" font-weight="normal">1607</text>
+<line x1="76.0" y1="441.1" x2="970.0" y2="337.5" stroke="#54A24B" stroke-width="2.2"/>
+<circle cx="76.0" cy="441.1" r="4.5" fill="#54A24B" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="76.0" y="431.1" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#54A24B" text-anchor="middle" font-weight="normal">361</text>
+<circle cx="970.0" cy="337.5" r="4.5" fill="#54A24B" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="970.0" y="327.5" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#54A24B" text-anchor="middle" font-weight="normal">2578</text>
+<line x1="76.0" y1="438.4" x2="970.0" y2="183.0" stroke="#B279A2" stroke-width="2.2"/>
+<circle cx="76.0" cy="438.4" r="4.5" fill="#B279A2" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="76.0" y="428.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#B279A2" text-anchor="middle" font-weight="normal">420</text>
+<circle cx="970.0" cy="183.0" r="4.5" fill="#B279A2" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="970.0" y="173.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#B279A2" text-anchor="middle" font-weight="normal">5882</text>
+</svg>
