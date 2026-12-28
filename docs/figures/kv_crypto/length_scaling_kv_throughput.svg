@@ -38,11 +38,11 @@
 <text x="76.0" y="412.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#F58518" text-anchor="middle" font-weight="normal">19.2</text>
 <circle cx="970.0" cy="331.9" r="4.5" fill="#F58518" fill-opacity="1" stroke="#FFFFFF"/>
 <text x="970.0" y="321.9" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#F58518" text-anchor="middle" font-weight="normal">67.4</text>
-<line x1="76.0" y1="378.4" x2="970.0" y2="197.3" stroke="#E45756" stroke-width="2.2"/>
-<circle cx="76.0" cy="378.4" r="4.5" fill="#E45756" fill-opacity="1" stroke="#FFFFFF"/>
-<text x="76.0" y="368.4" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#E45756" text-anchor="middle" font-weight="normal">42.6</text>
-<circle cx="970.0" cy="197.3" r="4.5" fill="#E45756" fill-opacity="1" stroke="#FFFFFF"/>
-<text x="970.0" y="187.3" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#E45756" text-anchor="middle" font-weight="normal">139.4</text>
+<line x1="76.0" y1="418.2" x2="970.0" y2="327.6" stroke="#E45756" stroke-width="2.2"/>
+<circle cx="76.0" cy="418.2" r="4.5" fill="#E45756" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="76.0" y="408.2" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#E45756" text-anchor="middle" font-weight="normal">21.3</text>
+<circle cx="970.0" cy="327.6" r="4.5" fill="#E45756" fill-opacity="1" stroke="#FFFFFF"/>
+<text x="970.0" y="317.6" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#E45756" text-anchor="middle" font-weight="normal">69.7</text>
 <line x1="76.0" y1="421.7" x2="970.0" y2="376.8" stroke="#54A24B" stroke-width="2.2"/>
 <circle cx="76.0" cy="421.7" r="4.5" fill="#54A24B" fill-opacity="1" stroke="#FFFFFF"/>
 <text x="76.0" y="411.7" font-family="DejaVu Sans, Arial, sans-serif" font-size="9" fill="#54A24B" text-anchor="middle" font-weight="normal">19.4</text>
